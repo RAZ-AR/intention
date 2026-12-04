@@ -1,0 +1,352 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Gender {
+  WOMAN
+  MAN
+  NON_BINARY
+  COUPLE
+  TRANS
+  OTHER
+}
+
+enum IntentionType {
+  COFFEE
+  WALK
+  DINNER
+  DATE
+  FLIRT
+  ADULT_18
+}
+
+enum PlaceOption {
+  HAS_PLACE
+  NO_PLACE
+  NEUTRAL
+  HOTEL_SPLIT
+}
+
+enum PhotoPrivacy {
+  BLUR_UNTIL_APPLY
+  BLUR_UNTIL_MATCH
+  PUBLIC
+}
+
+enum BodyType {
+  SLIM
+  ATHLETIC
+  AVERAGE
+  CURVY
+  MUSCULAR
+  PLUS
+  OTHER
+}
+
+enum IntimatePrivacy {
+  HIDDEN
+  ON_ADULT_APPLY
+  ON_MATCH_ONLY
+}
+
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ListingStatus {
+  ACTIVE
+  MATCHED
+  COMPLETED
+  CANCELLED
+  CANCELLED_AFTER_MATCH
+  EXPIRED_NO_APPLICANTS
+  EXPIRED_NO_SELECTION
+}
+
+enum ApplicationStatus {
+  PENDING
+  SELECTED
+  NOT_SELECTED
+  DECLINED
+  WITHDRAWN
+}
+
+enum PreSelectionRole {
+  AUTHOR_QUESTION
+  APPLICANT_ANSWER
+}
+
+enum ChatStatus {
+  EPHEMERAL
+  SAVED
+  EXPIRED_DELETED
+}
+
+enum ChatMessageKind {
+  TEXT
+  HIDDEN_PHOTO
+  PHOTO_REQUEST
+}
+
+model User {
+  id           String    @id @default(cuid())
+  telegramId   String?   @unique
+  email        String?   @unique
+  isVerified   Boolean   @default(false)
+  verifiedAt   DateTime?
+  karmaScore   Int       @default(100)
+  ratingAvg    Float     @default(7.5)
+  ratingsCount Int       @default(0)
+  isBanned     Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  profile              UserProfile?
+  photos               UserPhoto[]
+  verificationSessions VerificationSession[]
+  listings             Listing[]
+  applications         Application[]
+  preSelectionMessages PreSelectionMessage[]
+  chatsAsAuthor        Chat[]                @relation("ChatAuthor")
+  chatsAsApplicant     Chat[]                @relation("ChatApplicant")
+  chatMessages         ChatMessage[]
+  reviewsGiven         MeetingReview[]       @relation("ReviewAuthor")
+  reviewsReceived      MeetingReview[]       @relation("ReviewTarget")
+  karmaEvents          KarmaEvent[]
+  blocksInitiated      Block[]               @relation("BlockInitiator")
+  blocksReceived       Block[]               @relation("BlockTarget")
+  reportsFiled         Report[]              @relation("ReportAuthor")
+  reportsReceived      Report[]              @relation("ReportTarget")
+}
+
+model UserProfile {
+  id                  String          @id @default(cuid())
+  userId              String          @unique
+  onboardingCompleted Boolean         @default(false)
+  displayName         String
+  age                 Int
+  gender              Gender
+  lookingForGenders   Gender[]
+  intentions          IntentionType[]
+  preferences         String[]        @default([])
+  hasPlace            PlaceOption     @default(NEUTRAL)
+  stops               String[]        @default([])
+  bio                 String          @default("")
+  city                String          @default("Москва")
+  district            String          @default("Центр")
+  approxLat           Float?
+  approxLng           Float?
+  heightCm            Int?
+  weightKg            Int?
+  bodyType            BodyType?
+  chestSize           String?
+  penisSizeCm         Int?
+  intimatePrivacy     IntimatePrivacy @default(ON_MATCH_ONLY)
+  photoPrivacy        PhotoPrivacy    @default(BLUR_UNTIL_APPLY)
+  showAdultContent    Boolean         @default(false)
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UserPhoto {
+  id          String   @id @default(cuid())
+  userId      String
+  originalKey String
+  blurredKey  String
+  isHidden    Boolean  @default(false)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isHidden, order])
+}
+
+model VerificationSession {
+  id            String             @id @default(cuid())
+  userId        String
+  gesturePrompt String
+  nonce         String
+  status        VerificationStatus @default(PENDING)
+  tempMediaKey  String?
+  reviewedAt    DateTime?
+  createdAt     DateTime           @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+}
+
+model Listing {
+  id                    String        @id @default(cuid())
+  authorId              String
+  body                  String
+  intention             IntentionType
+  placeOption           PlaceOption
+  targetGenders         Gender[]
+  stops                 String[]      @default([])
+  city                  String
+  district              String
+  approxLat             Float?
+  approxLng             Float?
+  startsAt              DateTime
+  selectionLeadMinutes  Int           @default(60)
+  selectionDeadlineAt   DateTime
+  status                ListingStatus @default(ACTIVE)
+  selectedApplicationId String?       @unique
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  author       User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  applications Application[]
+  chat         Chat?
+  reviews      MeetingReview[]
+
+  @@index([status, selectionDeadlineAt])
+  @@index([city, status])
+  @@index([authorId, status])
+}
+
+model Application {
+  id                   String            @id @default(cuid())
+  listingId            String
+  applicantId          String
+  status               ApplicationStatus @default(PENDING)
+  authorQuestionsCount Int               @default(0)
+  note                 String            @default("")
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  listing   Listing               @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  applicant User                  @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+  messages  PreSelectionMessage[]
+
+  @@unique([listingId, applicantId])
+  @@index([listingId, status])
+  @@index([applicantId, status])
+}
+
+model PreSelectionMessage {
+  id            String           @id @default(cuid())
+  applicationId String
+  senderId      String
+  role          PreSelectionRole
+  questionIndex Int
+  body          String
+  createdAt     DateTime         @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  sender      User        @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId, createdAt])
+}
+
+model Chat {
+  id               String     @id @default(cuid())
+  listingId        String     @unique
+  authorId         String
+  applicantId      String
+  status           ChatStatus @default(EPHEMERAL)
+  expiresAt        DateTime
+  authorSavedAt    DateTime?
+  applicantSavedAt DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  listing   Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  author    User          @relation("ChatAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  applicant User          @relation("ChatApplicant", fields: [applicantId], references: [id], onDelete: Cascade)
+  messages  ChatMessage[]
+
+  @@index([status, expiresAt])
+  @@index([authorId])
+  @@index([applicantId])
+}
+
+model ChatMessage {
+  id            String          @id @default(cuid())
+  chatId        String
+  senderId      String
+  kind          ChatMessageKind @default(TEXT)
+  body          String          @default("")
+  photoId       String?
+  viewOnce      Boolean         @default(false)
+  viewedAt      DateTime?
+  isRevoked     Boolean         @default(false)
+  requestStatus String?
+  createdAt     DateTime        @default(now())
+
+  chat   Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  sender User @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([chatId, createdAt])
+  @@index([photoId])
+}
+
+model MeetingReview {
+  id            String   @id @default(cuid())
+  listingId     String
+  reviewerId    String
+  targetUserId  String
+  punctuality   Int
+  accuracy      Int
+  boundaries    Int
+  communication Int
+  trust         Int
+  isRevealed    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  listing    Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  reviewer   User    @relation("ReviewAuthor", fields: [reviewerId], references: [id], onDelete: Cascade)
+  targetUser User    @relation("ReviewTarget", fields: [targetUserId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, reviewerId])
+  @@index([targetUserId, isRevealed])
+}
+
+model KarmaEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  delta     Int
+  reason    String
+  refId     String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model Block {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker User @relation("BlockInitiator", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("BlockTarget", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+}
+
+model Report {
+  id         String   @id @default(cuid())
+  reporterId String
+  targetId   String
+  listingId  String?
+  reason     String
+  details    String   @default("")
+  createdAt  DateTime @default(now())
+
+  reporter User @relation("ReportAuthor", fields: [reporterId], references: [id], onDelete: Cascade)
+  target   User @relation("ReportTarget", fields: [targetId], references: [id], onDelete: Cascade)
+}

@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --bg-canvas: #ffffff;
+  --surface-soft: #f6f6f8;
+  --surface-muted: #efeff2;
+  --ink-primary: #111113;
+  --ink-secondary: #86868b;
+  --border-subtle: #ececef;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: "Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.display-title {
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.soft-shadow {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+}
+
+.dock-shadow {
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.12);
+}
+
+/* Clean monochrome slider (weto middle screen) */
+input[type="range"].weto-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 10px;
+  border-radius: 9999px;
+  background: #ececef;
+  outline: none;
+}
+
+input[type="range"].weto-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 5px solid #111113;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

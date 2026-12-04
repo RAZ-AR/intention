@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+storage/
+.pnpm-store/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts

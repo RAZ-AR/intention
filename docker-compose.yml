@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: intention-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: intention
+      POSTGRES_PASSWORD: intention_dev_password
+      POSTGRES_DB: intention
+    ports:
+      - "5432:5432"
+    volumes:
+      - intention_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U intention -d intention"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  intention_pgdata:
