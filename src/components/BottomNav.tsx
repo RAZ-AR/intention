@@ -41,7 +41,7 @@ export function BottomNav() {
       {/* Weto frosted glass floating pill dock with crisp white circular buttons + avatar on right */}
       <nav
         aria-label="Основная навигация"
-        className="dock-shadow pointer-events-auto flex items-center gap-2 rounded-full border border-black/[0.06] bg-white/85 p-1.5 backdrop-blur-xl"
+        className="dock-shadow pointer-events-auto flex items-center gap-2 rounded-full border border-black/[0.06] bg-white/90 p-1.5 backdrop-blur-xl"
       >
         {NAV_ITEMS.map((item) => {
           const isActive =
@@ -56,7 +56,7 @@ export function BottomNav() {
               className={`flex h-11 w-11 items-center justify-center rounded-full transition-all active:scale-95 ${
                 isActive
                   ? "bg-[#111113] text-white shadow-sm"
-                  : "bg-[#F4F4F6] text-[#52525B] hover:bg-[#EAEAEF] hover:text-[#111113]"
+                  : "bg-[#f2ede4] text-[#52525B] hover:bg-[#e9e1d4] hover:text-[#111113]"
               }`}
             >
               <Icon className="h-[19px] w-[19px]" strokeWidth={isActive ? 2.3 : 1.9} />

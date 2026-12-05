@@ -214,19 +214,19 @@ export default function ProfilePage() {
       )}
 
       {/* Trust & Reputation Summary */}
-      <section className="rounded-[24px] bg-[#F7F7F9] p-5">
+      <section className="tile-shadow rounded-[30px] bg-[#111113] p-5 text-white">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="display-title text-[22px] font-bold text-[#111113]">
+            <h1 className="display-title text-[26px] font-extrabold text-white">
               {form.displayName || "Мой профиль"}
             </h1>
-            <div className="mt-1.5 flex items-center gap-2 text-xs font-medium text-[#52525B]">
+            <div className="mt-2 flex items-center gap-2 text-xs font-medium text-white/70">
               {data.user.isVerified ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#111113] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#111113]">
                   <ShieldCheck className="h-3 w-3" /> Верифицирован
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF1F0] px-2.5 py-0.5 text-[11px] font-semibold text-[#E53935]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#ff6b5e] px-2.5 py-0.5 text-[11px] font-bold text-white">
                   <ShieldAlert className="h-3 w-3" /> Без верификации
                 </span>
               )}
@@ -240,36 +240,37 @@ export default function ProfilePage() {
             {!data.user.isVerified && (
               <Link
                 href="/profile/verify"
-                className="inline-flex items-center gap-1 rounded-full bg-[#111113] px-3.5 py-1.5 text-xs font-semibold text-white"
+                className="inline-flex items-center gap-1 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#111113]"
               >
                 Пройти <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             )}
             <Link
               href="/onboarding"
-              className="text-[11px] font-medium text-[#86868B] underline hover:text-[#111113]"
+              className="text-[11px] font-medium text-white/55 underline hover:text-white"
             >
               Мастер анкеты
             </Link>
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-5 gap-1.5">
+        <div className="mt-4 flex flex-wrap gap-1.5">
           {RATING_CRITERIA.map((c) => (
-            <div key={c.key} className="rounded-2xl bg-white p-2 text-center shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-              <div className="text-xs font-bold text-[#111113]">
+            <div
+              key={c.key}
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px]"
+            >
+              <span className="font-bold text-white">
                 {data.breakdown[c.key]?.toFixed(1) ?? "7.5"}
-              </div>
-              <div className="mt-0.5 truncate text-[10px] text-[#86868B]" title={c.label}>
-                {c.label}
-              </div>
+              </span>
+              <span className="text-white/60">{c.label}</span>
             </div>
           ))}
         </div>
       </section>
 
       {/* Public / Blurred Photos */}
-      <section className="rounded-[24px] bg-[#F7F7F9] p-4 space-y-3">
+      <section className="tile-shadow rounded-[26px] border border-black/[0.06] bg-white p-4 space-y-3">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-sm font-bold text-[#111113]">
@@ -331,7 +332,7 @@ export default function ProfilePage() {
       </section>
 
       {/* Private Hidden Album */}
-      <section className="rounded-[24px] border border-[#E5E5EA] bg-white p-4 space-y-3">
+      <section className="tile-shadow rounded-[26px] border border-black/[0.06] bg-white p-4 space-y-3">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="flex items-center gap-1.5 text-sm font-bold text-[#111113]">
@@ -341,7 +342,7 @@ export default function ProfilePage() {
               Отправляете только вручную или по запросу в чате.
             </p>
           </div>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#F5F5F7] px-3.5 py-1.5 text-xs font-semibold text-[#111113] hover:bg-[#EAEAEF]">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#f2ede4] px-3.5 py-1.5 text-xs font-semibold text-[#111113] hover:bg-[#e9e1d4]">
             <Camera className="h-3.5 w-3.5" />
             {uploading === "hidden" ? "..." : "Скрытое"}
             <input
@@ -356,7 +357,7 @@ export default function ProfilePage() {
 
         <div className="grid grid-cols-4 gap-2">
           {data.user.hiddenPhotos.map((photo) => (
-            <div key={photo.id} className="relative aspect-square overflow-hidden rounded-2xl bg-[#F5F5F7]">
+            <div key={photo.id} className="relative aspect-square overflow-hidden rounded-2xl bg-[#f2ede4]">
               <img src={photo.url} alt="Скрытое фото" className="h-full w-full object-cover" />
               <button
                 type="button"
@@ -376,7 +377,7 @@ export default function ProfilePage() {
       </section>
 
       {/* Main Profile Form */}
-      <form onSubmit={handleSave} className="space-y-4 rounded-[24px] bg-[#F7F7F9] p-4">
+      <form onSubmit={handleSave} className="tile-shadow space-y-4 rounded-[26px] border border-black/[0.06] bg-white p-4">
         <div className="grid grid-cols-3 gap-2.5">
           <div className="col-span-2">
             <label className="text-xs font-medium text-[#86868B]">Псевдоним</label>
@@ -414,7 +415,7 @@ export default function ProfilePage() {
                 placeholder="175"
                 value={form.heightCm}
                 onChange={(e) => setForm((p) => ({ ...p, heightCm: e.target.value }))}
-                className="mt-1 w-full rounded-xl bg-[#F5F5F7] px-3 py-2 text-xs text-[#111113]"
+                className="mt-1 w-full rounded-xl bg-[#f2ede4] px-3 py-2 text-xs text-[#111113]"
               />
             </div>
             <div>
@@ -426,7 +427,7 @@ export default function ProfilePage() {
                 placeholder="68"
                 value={form.weightKg}
                 onChange={(e) => setForm((p) => ({ ...p, weightKg: e.target.value }))}
-                className="mt-1 w-full rounded-xl bg-[#F5F5F7] px-3 py-2 text-xs text-[#111113]"
+                className="mt-1 w-full rounded-xl bg-[#f2ede4] px-3 py-2 text-xs text-[#111113]"
               />
             </div>
           </div>
@@ -442,7 +443,7 @@ export default function ProfilePage() {
                 className={`rounded-full px-3 py-1 text-[11px] font-medium ${
                   form.bodyType === b.value
                     ? "bg-[#111113] text-white"
-                    : "bg-[#F5F5F7] text-[#52525B]"
+                    : "bg-[#f2ede4] text-[#52525B]"
                 }`}
               >
                 {b.label}
@@ -460,7 +461,7 @@ export default function ProfilePage() {
                 <select
                   value={form.chestSize}
                   onChange={(e) => setForm((p) => ({ ...p, chestSize: e.target.value }))}
-                  className="mt-1 w-full rounded-xl bg-[#F5F5F7] px-3 py-2 text-xs text-[#111113]"
+                  className="mt-1 w-full rounded-xl bg-[#f2ede4] px-3 py-2 text-xs text-[#111113]"
                 >
                   <option value="">Не указывать</option>
                   {CHEST_SIZES.map((s) => (
@@ -479,7 +480,7 @@ export default function ProfilePage() {
                   placeholder="Не указывать"
                   value={form.penisSizeCm}
                   onChange={(e) => setForm((p) => ({ ...p, penisSizeCm: e.target.value }))}
-                  className="mt-1 w-full rounded-xl bg-[#F5F5F7] px-3 py-2 text-xs text-[#111113]"
+                  className="mt-1 w-full rounded-xl bg-[#f2ede4] px-3 py-2 text-xs text-[#111113]"
                 />
               </div>
             </div>
@@ -493,7 +494,7 @@ export default function ProfilePage() {
                   className={`rounded-full px-2 py-1.5 text-[10px] font-semibold ${
                     form.intimatePrivacy === opt.value
                       ? "bg-[#111113] text-white"
-                      : "bg-[#F5F5F7] text-[#52525B]"
+                      : "bg-[#f2ede4] text-[#52525B]"
                   }`}
                 >
                   {opt.icon} {opt.shortLabel}

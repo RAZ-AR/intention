@@ -19,9 +19,11 @@ function formatRemaining(ms: number): string {
 export function CountdownBadge({
   targetIso,
   prefix = "Выбор через",
+  onColor = false,
 }: {
   targetIso: string;
   prefix?: string;
+  onColor?: boolean;
 }) {
   const [remainingMs, setRemainingMs] = useState(() => new Date(targetIso).getTime() - Date.now());
 
@@ -36,10 +38,12 @@ export function CountdownBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium ${
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] ${
         urgent
-          ? "bg-[#FFF1F0] text-[#E53935]"
-          : "bg-[#F4F4F6] text-[#52525B]"
+          ? "bg-[#FFF1F0] font-semibold text-[#E53935]"
+          : onColor
+          ? "bg-white/75 font-bold text-[#111113] backdrop-blur"
+          : "bg-[#F4F4F6] font-medium text-[#52525B]"
       }`}
     >
       <Clock className="h-3 w-3" strokeWidth={2.1} />

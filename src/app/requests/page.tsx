@@ -11,14 +11,17 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import {
+  getApplicationStatusLabel,
   getBodyTypeMeta,
   getGenderMeta,
   getIntentionMeta,
+  getListingStatusLabel,
   getPlaceMeta,
   getPreferenceMeta,
   getStopMeta,
 } from "@/lib/taxonomy";
 import { MAX_AUTHOR_QUESTIONS } from "@/lib/domain/listing-lifecycle";
+import { getIntentionTheme } from "@/lib/intention-theme";
 import { CountdownBadge } from "@/components/CountdownBadge";
 import type { BodyType, Gender, IntentionType, PlaceOption } from "@prisma/client";
 
@@ -130,6 +133,10 @@ export default function RequestsPage() {
   }
 
   async function selectApplicant(appId: string) {
+    const confirmed = window.confirm(
+      "Выбрать этого участника? Остальные отклики будут отклонены, отменить выбор нельзя."
+    );
+    if (!confirmed) return;
     const res = await fetch(`/api/applications/${appId}/select`, { method: "POST" });
     const json = await res.json();
     if (!res.ok) {
@@ -139,14 +146,20 @@ export default function RequestsPage() {
     load();
   }
 
-  async function declineOrWithdraw(appId: string) {
+  async function declineOrWithdraw(appId: string, mode: "decline" | "withdraw") {
+    const confirmed = window.confirm(
+      mode === "decline"
+        ? "Отклонить этот отклик? Человек получит уведомление, вернуть отклик нельзя."
+        : "Отозвать свой отклик? Вернуть его нельзя."
+    );
+    if (!confirmed) return;
     await fetch(`/api/applications/${appId}/select`, { method: "DELETE" });
     load();
   }
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 rounded-full bg-[#F5F5F7] p-1 text-xs font-semibold">
+      <div className="grid grid-cols-2 rounded-full border border-black/[0.06] bg-white p-1 text-xs font-semibold">
         <button
           type="button"
           onClick={() => setTab("incoming")}
@@ -168,10 +181,14 @@ export default function RequestsPage() {
       </div>
 
       {loading ? (
-        <div className="py-10 text-center text-xs text-[#86868B]">Загрузка...</div>
+        <div className="space-y-3">
+          {[1, 2].map((i) => (
+            <div key={i} className="h-40 animate-pulse rounded-[26px] bg-white/60" />
+          ))}
+        </div>
       ) : tab === "incoming" ? (
         myListings.length === 0 ? (
-          <div className="rounded-[24px] bg-[#F7F7F9] p-6 text-center text-xs text-[#86868B]">
+          <div className="rounded-[26px] border border-dashed border-black/15 bg-white/50 p-6 text-center text-xs text-[#6b665e]">
             У вас пока нет активных карточек.{" "}
             <Link href="/create" className="font-semibold text-[#111113] underline">
               Создать встречу
@@ -181,14 +198,21 @@ export default function RequestsPage() {
           <div className="space-y-4">
             {myListings.map((listing) => {
               const intention = getIntentionMeta(listing.intention);
+              const theme = getIntentionTheme(listing.intention);
               return (
                 <section
                   key={listing.id}
-                  className="rounded-[24px] bg-[#F7F7F9] p-4 space-y-3"
+                  className="tile-shadow rounded-[26px] border border-black/[0.06] bg-white p-4 space-y-3"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-sm font-bold text-[#111113]">
-                      {intention.icon} {intention.label}
+                    <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#111113]">
+                      <span
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-base"
+                        style={{ backgroundColor: theme.bg, color: theme.ink }}
+                      >
+                        {intention.icon}
+                      </span>
+                      {intention.label}
                     </h2>
                     {listing.status === "ACTIVE" ? (
                       <CountdownBadge targetIso={listing.selectionDeadlineAt} />
@@ -200,14 +224,16 @@ export default function RequestsPage() {
                         Чат <ArrowUpRight className="h-3.5 w-3.5" />
                       </Link>
                     ) : (
-                      <span className="text-xs text-[#86868B]">{listing.status}</span>
+                      <span className="text-xs text-[#86868B]">
+                        {getListingStatusLabel(listing.status)}
+                      </span>
                     )}
                   </div>
 
                   <p className="line-clamp-2 text-xs text-[#52525B]">{listing.body}</p>
 
                   {listing.applications.length === 0 ? (
-                    <div className="rounded-2xl bg-white p-3 text-center text-xs text-[#86868B]">
+                    <div className="rounded-2xl border border-dashed border-[#D7D7DC] p-3 text-center text-xs text-[#86868B]">
                       Пока нет откликов
                     </div>
                   ) : (
@@ -218,7 +244,7 @@ export default function RequestsPage() {
                         return (
                           <div
                             key={app.id}
-                            className="soft-shadow rounded-[20px] bg-white p-3.5 space-y-2.5"
+                            className="rounded-[20px] bg-[#f7f3ec] p-3.5 space-y-2.5"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2.5">
@@ -255,35 +281,37 @@ export default function RequestsPage() {
                                 </div>
                               </div>
 
-                              <span className="rounded-full bg-[#F5F5F7] px-2.5 py-0.5 text-[10px] font-semibold text-[#52525B]">
-                                {app.status}
+                              <span className="rounded-full bg-[#f2ede4] px-2.5 py-0.5 text-[10px] font-semibold text-[#52525B]">
+                                {app.status === "SELECTED"
+                                  ? "Выбран"
+                                  : getApplicationStatusLabel(app.status)}
                               </span>
                             </div>
 
                             {prof && (
                               <div className="flex flex-wrap gap-1 text-[10px]">
                                 {prof.heightCm && (
-                                  <span className="rounded-full bg-[#F5F5F7] px-2 py-0.5 text-[#52525B]">
+                                  <span className="rounded-full bg-[#f2ede4] px-2 py-0.5 text-[#52525B]">
                                     {prof.heightCm} см
                                   </span>
                                 )}
                                 {prof.weightKg && (
-                                  <span className="rounded-full bg-[#F5F5F7] px-2 py-0.5 text-[#52525B]">
+                                  <span className="rounded-full bg-[#f2ede4] px-2 py-0.5 text-[#52525B]">
                                     {prof.weightKg} кг
                                   </span>
                                 )}
                                 {prof.bodyType && (
-                                  <span className="rounded-full bg-[#F5F5F7] px-2 py-0.5 text-[#52525B]">
+                                  <span className="rounded-full bg-[#f2ede4] px-2 py-0.5 text-[#52525B]">
                                     {getBodyTypeMeta(prof.bodyType)?.shortLabel}
                                   </span>
                                 )}
                                 {prof.chestSize && (
-                                  <span className="rounded-full bg-[#F5F5F7] px-2 py-0.5 font-medium text-[#111113]">
+                                  <span className="rounded-full bg-[#f2ede4] px-2 py-0.5 font-medium text-[#111113]">
                                     Грудь {prof.chestSize}
                                   </span>
                                 )}
                                 {prof.penisSizeCm && (
-                                  <span className="rounded-full bg-[#F5F5F7] px-2 py-0.5 font-medium text-[#111113]">
+                                  <span className="rounded-full bg-[#f2ede4] px-2 py-0.5 font-medium text-[#111113]">
                                     {prof.penisSizeCm} см
                                   </span>
                                 )}
@@ -316,7 +344,7 @@ export default function RequestsPage() {
                             )}
 
                             {app.messages.length > 0 && (
-                              <div className="space-y-1.5 rounded-2xl bg-[#F7F7F9] p-2.5 text-xs">
+                              <div className="space-y-1.5 rounded-2xl bg-white p-2.5 text-xs">
                                 {app.messages.map((m) => (
                                   <div
                                     key={m.id}
@@ -347,11 +375,12 @@ export default function RequestsPage() {
                                         setDrafts((d) => ({ ...d, [app.id]: e.target.value }))
                                       }
                                       placeholder={`Задать вопрос (${remainingQ}/3 осталось)...`}
-                                      className="flex-1 rounded-full bg-[#F5F5F7] px-3.5 py-2 text-xs text-[#111113] focus:outline-none"
+                                      className="flex-1 rounded-full bg-[#f2ede4] px-3.5 py-2 text-xs text-[#111113] focus:outline-none"
                                     />
                                     <button
                                       type="button"
                                       onClick={() => sendQuestionOrAnswer(app.id)}
+                                      aria-label="Отправить вопрос"
                                       className="flex h-8 w-8 items-center justify-center rounded-full bg-[#111113] text-white"
                                     >
                                       <Send className="h-3.5 w-3.5" />
@@ -377,8 +406,9 @@ export default function RequestsPage() {
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => declineOrWithdraw(app.id)}
-                                    className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F5F5F7] text-[#71717A] hover:text-[#111113]"
+                                    onClick={() => declineOrWithdraw(app.id, "decline")}
+                                    aria-label="Отклонить отклик"
+                                    className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f2ede4] text-[#71717A] hover:text-[#111113]"
                                   >
                                     <X className="h-4 w-4" />
                                   </button>
@@ -396,13 +426,14 @@ export default function RequestsPage() {
           </div>
         )
       ) : myApplications.length === 0 ? (
-        <div className="rounded-[24px] bg-[#F7F7F9] p-6 text-center text-xs text-[#86868B]">
+        <div className="rounded-[26px] border border-dashed border-black/15 bg-white/50 p-6 text-center text-xs text-[#6b665e]">
           Вы ещё не отправляли запросы на встречи.
         </div>
       ) : (
         <div className="space-y-3">
           {myApplications.map((app) => {
             const intention = getIntentionMeta(app.listing.intention);
+            const theme = getIntentionTheme(app.listing.intention);
             const answeredIndices = new Set(
               app.messages
                 .filter((m) => m.role === "APPLICANT_ANSWER")
@@ -415,31 +446,33 @@ export default function RequestsPage() {
             return (
               <div
                 key={app.id}
-                className="rounded-[24px] bg-[#F7F7F9] p-4 space-y-2.5"
+                className="tile-shadow rounded-[26px] border border-black/[0.06] bg-white p-4 space-y-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-sm font-bold text-[#111113]">
-                    {intention.icon} {app.listing.author.profile?.displayName ?? "Автор"}
+                  <div className="flex items-center gap-2 text-sm font-extrabold text-[#111113]">
+                    <span
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-base"
+                      style={{ backgroundColor: theme.bg, color: theme.ink }}
+                    >
+                      {intention.icon}
+                    </span>
+                    {app.listing.author.profile?.displayName ?? "Автор"}
                   </div>
                   <span
                     className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
                       app.status === "SELECTED"
                         ? "bg-[#111113] text-white"
-                        : "bg-white text-[#52525B]"
+                        : "bg-[#f2ede4] text-[#52525B]"
                     }`}
                   >
-                    {app.status === "SELECTED"
-                      ? "Вас выбрали"
-                      : app.status === "PENDING"
-                      ? "Ждёт решения"
-                      : "Не выбран"}
+                    {getApplicationStatusLabel(app.status)}
                   </span>
                 </div>
 
                 <p className="line-clamp-2 text-xs text-[#52525B]">{app.listing.body}</p>
 
                 {app.messages.length > 0 && (
-                  <div className="space-y-1.5 rounded-2xl bg-white p-3 text-xs">
+                  <div className="space-y-1.5 rounded-2xl bg-[#f7f3ec] p-3 text-xs">
                     {app.messages.map((m) => (
                       <div
                         key={m.id}
@@ -466,7 +499,7 @@ export default function RequestsPage() {
                       value={drafts[app.id] ?? ""}
                       onChange={(e) => setDrafts((d) => ({ ...d, [app.id]: e.target.value }))}
                       placeholder="Ответить на вопрос автора..."
-                      className="flex-1 rounded-full bg-white px-3.5 py-2 text-xs text-[#111113] focus:outline-none"
+                      className="flex-1 rounded-full bg-[#f2ede4] px-3.5 py-2 text-xs text-[#111113] focus:outline-none"
                     />
                     <button
                       type="button"
@@ -486,7 +519,7 @@ export default function RequestsPage() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => declineOrWithdraw(app.id)}
+                      onClick={() => declineOrWithdraw(app.id, "withdraw")}
                       className="hover:text-[#E53935]"
                     >
                       Отозвать

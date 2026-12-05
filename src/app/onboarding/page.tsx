@@ -149,7 +149,7 @@ export default function OnboardingPage() {
 
   return (
     /* Weto middle screen: dark atmospheric top cap -> pure white rounded-t-[32px] sheet */
-    <div className="-mx-4 -mt-2 min-h-screen bg-[#111214]">
+    <div className="fixed inset-0 z-20 mx-auto min-h-screen max-w-md overflow-y-auto bg-[#111214]">
       {/* Dark top header */}
       <div className="flex items-center justify-between px-5 pb-10 pt-5 text-white">
         <button
@@ -175,7 +175,7 @@ export default function OnboardingPage() {
       </div>
 
       {/* Pure White Sheet */}
-      <div className="-mt-4 min-h-[calc(100vh-5rem)] rounded-t-[32px] bg-white px-5 pb-10 pt-6 text-[#111113]">
+      <div className="-mt-4 min-h-[calc(100dvh-5rem)] rounded-t-[32px] bg-white px-5 pb-10 pt-6 text-[#111113]">
         {/* Subtle progress dots */}
         <div className="mb-6 flex justify-center gap-1.5">
           {[0, 1, 2, 3].map((idx) => (
@@ -192,37 +192,37 @@ export default function OnboardingPage() {
         {step === 0 && (
           <div className="space-y-5">
             <div className="text-center">
-              <h1 className="display-title text-[22px] font-bold">Кого вы ищете?</h1>
-              <p className="mt-1 text-xs text-[#86868B]">
+              <h1 className="display-title text-[24px] font-extrabold">Расскажите о себе</h1>
+              <p className="mt-1 text-xs text-[#6b665e]">
                 Укажите базовые данные — реальное имя и контакты не требуются.
               </p>
             </div>
 
             <div className="grid grid-cols-3 gap-2.5">
               <div className="col-span-2">
-                <label className="text-xs font-medium text-[#86868B]">Псевдоним</label>
+                <label className="text-xs font-medium text-[#6b665e]">Псевдоним</label>
                 <input
                   value={form.displayName}
                   onChange={(e) => setForm((p) => ({ ...p, displayName: e.target.value }))}
                   placeholder="Ваше имя"
-                  className="mt-1 w-full rounded-2xl bg-[#F5F5F7] px-4 py-3 text-sm font-medium text-[#111113] focus:outline-none focus:ring-2 focus:ring-[#111113]/15"
+                  className="mt-1 w-full rounded-2xl bg-[#f2ede4] px-4 py-3 text-sm font-medium text-[#111113] focus:outline-none focus:ring-2 focus:ring-[#111113]/15"
                 />
               </div>
               <div>
-                <label className="text-xs font-medium text-[#86868B]">Возраст</label>
+                <label className="text-xs font-medium text-[#6b665e]">Возраст</label>
                 <input
                   type="number"
                   min={18}
                   max={99}
                   value={form.age}
                   onChange={(e) => setForm((p) => ({ ...p, age: Number(e.target.value) }))}
-                  className="mt-1 w-full rounded-2xl bg-[#F5F5F7] px-4 py-3 text-sm font-medium text-[#111113] focus:outline-none focus:ring-2 focus:ring-[#111113]/15"
+                  className="mt-1 w-full rounded-2xl bg-[#f2ede4] px-4 py-3 text-sm font-medium text-[#111113] focus:outline-none focus:ring-2 focus:ring-[#111113]/15"
                 />
               </div>
             </div>
 
             <div>
-              <label className="text-xs font-medium text-[#86868B]">Мой гендер</label>
+              <label className="text-xs font-medium text-[#6b665e]">Мой гендер</label>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {GENDERS.map((g) => (
                   <button
@@ -232,7 +232,7 @@ export default function OnboardingPage() {
                     className={`rounded-full px-3.5 py-2 text-xs font-medium transition ${
                       form.gender === g.value
                         ? "bg-[#111113] text-white"
-                        : "bg-[#F5F5F7] text-[#52525B]"
+                        : "bg-[#f2ede4] text-[#52525B]"
                     }`}
                   >
                     {g.icon} {g.label}
@@ -242,7 +242,7 @@ export default function OnboardingPage() {
             </div>
 
             <div>
-              <label className="text-xs font-medium text-[#86868B]">Кого хочу встретить</label>
+              <label className="text-xs font-medium text-[#6b665e]">Кого хочу встретить</label>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {GENDERS.map((g) => {
                   const active = form.lookingForGenders.includes(g.value);
@@ -252,7 +252,7 @@ export default function OnboardingPage() {
                       type="button"
                       onClick={() => toggleArray("lookingForGenders", g.value)}
                       className={`rounded-full px-3.5 py-2 text-xs font-medium transition ${
-                        active ? "bg-[#111113] text-white" : "bg-[#F5F5F7] text-[#52525B]"
+                        active ? "bg-[#111113] text-white" : "bg-[#f2ede4] text-[#52525B]"
                       }`}
                     >
                       {g.icon} {g.label}
@@ -269,7 +269,7 @@ export default function OnboardingPage() {
                   const next = CITIES.find((c) => c.name === e.target.value) ?? CITIES[0];
                   setForm((p) => ({ ...p, city: next.name, district: next.districts[0] }));
                 }}
-                className="rounded-2xl bg-[#F5F5F7] px-3.5 py-3 text-xs font-medium text-[#111113]"
+                className="rounded-2xl bg-[#f2ede4] px-3.5 py-3 text-xs font-medium text-[#111113]"
               >
                 {CITIES.map((c) => (
                   <option key={c.name} value={c.name}>
@@ -280,7 +280,7 @@ export default function OnboardingPage() {
               <select
                 value={form.district}
                 onChange={(e) => setForm((p) => ({ ...p, district: e.target.value }))}
-                className="rounded-2xl bg-[#F5F5F7] px-3.5 py-3 text-xs font-medium text-[#111113]"
+                className="rounded-2xl bg-[#f2ede4] px-3.5 py-3 text-xs font-medium text-[#111113]"
               >
                 {cityMeta.districts.map((d) => (
                   <option key={d} value={d}>
@@ -297,13 +297,13 @@ export default function OnboardingPage() {
           <div className="space-y-5">
             <div className="text-center">
               <h1 className="display-title text-[22px] font-bold">Форматы и предпочтения</h1>
-              <p className="mt-1 text-xs text-[#86868B]">
+              <p className="mt-1 text-xs text-[#6b665e]">
                 Деликатные предпочтения скрыты — показываются только при взаимном совпадении.
               </p>
             </div>
 
             <div>
-              <label className="text-xs font-medium text-[#86868B]">Интересные форматы</label>
+              <label className="text-xs font-medium text-[#6b665e]">Интересные форматы</label>
               <div className="mt-2 grid grid-cols-3 gap-1.5">
                 {INTENTIONS.map((item) => {
                   const active = form.intentions.includes(item.value);
@@ -313,7 +313,7 @@ export default function OnboardingPage() {
                       type="button"
                       onClick={() => toggleArray("intentions", item.value)}
                       className={`rounded-full px-2.5 py-2 text-xs font-medium ${
-                        active ? "bg-[#111113] text-white" : "bg-[#F5F5F7] text-[#52525B]"
+                        active ? "bg-[#111113] text-white" : "bg-[#f2ede4] text-[#52525B]"
                       }`}
                     >
                       {item.icon} {item.shortLabel}
@@ -324,7 +324,7 @@ export default function OnboardingPage() {
             </div>
 
             <div>
-              <label className="text-xs font-medium text-[#86868B]">Наличие места</label>
+              <label className="text-xs font-medium text-[#6b665e]">Наличие места</label>
               <div className="mt-2 grid grid-cols-2 gap-1.5">
                 {PLACE_OPTIONS.map((p) => (
                   <button
@@ -334,7 +334,7 @@ export default function OnboardingPage() {
                     className={`rounded-full px-3 py-2 text-left text-xs font-medium ${
                       form.hasPlace === p.value
                         ? "bg-[#111113] text-white"
-                        : "bg-[#F5F5F7] text-[#52525B]"
+                        : "bg-[#f2ede4] text-[#52525B]"
                     }`}
                   >
                     {p.icon} {p.shortLabel}
@@ -344,7 +344,7 @@ export default function OnboardingPage() {
             </div>
 
             <div>
-              <label className="text-xs font-medium text-[#86868B]">
+              <label className="text-xs font-medium text-[#6b665e]">
                 Предпочтения (Secret Match)
               </label>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -356,7 +356,7 @@ export default function OnboardingPage() {
                       type="button"
                       onClick={() => toggleArray("preferences", pref.id)}
                       className={`rounded-full px-3 py-1.5 text-[11px] font-medium ${
-                        active ? "bg-[#111113] text-white" : "bg-[#F5F5F7] text-[#52525B]"
+                        active ? "bg-[#111113] text-white" : "bg-[#f2ede4] text-[#52525B]"
                       }`}
                     >
                       {pref.icon} {pref.label}
@@ -366,7 +366,7 @@ export default function OnboardingPage() {
               </div>
             </div>
 
-            <label className="flex items-center justify-between rounded-2xl bg-[#F5F5F7] px-4 py-3 text-xs font-medium">
+            <label className="flex items-center justify-between rounded-2xl bg-[#f2ede4] px-4 py-3 text-xs font-medium">
               <span>🔞 Показывать 18+ карточки (подтверждаю 18+)</span>
               <input
                 type="checkbox"
@@ -383,14 +383,14 @@ export default function OnboardingPage() {
           <div className="space-y-5">
             <div className="text-center">
               <h1 className="display-title text-[22px] font-bold">Параметры и стопы</h1>
-              <p className="mt-1 text-xs text-[#86868B]">
+              <p className="mt-1 text-xs text-[#6b665e]">
                 Все поля ниже опциональны, а 18+ параметры защищены уровнем приватности.
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="text-xs font-medium text-[#86868B]">Рост (см)</label>
+                <label className="text-xs font-medium text-[#6b665e]">Рост (см)</label>
                 <input
                   type="number"
                   min={120}
@@ -398,11 +398,11 @@ export default function OnboardingPage() {
                   placeholder="175"
                   value={form.heightCm}
                   onChange={(e) => setForm((p) => ({ ...p, heightCm: e.target.value }))}
-                  className="mt-1 w-full rounded-2xl bg-[#F5F5F7] px-4 py-2.5 text-sm text-[#111113]"
+                  className="mt-1 w-full rounded-2xl bg-[#f2ede4] px-4 py-2.5 text-sm text-[#111113]"
                 />
               </div>
               <div>
-                <label className="text-xs font-medium text-[#86868B]">Вес (кг)</label>
+                <label className="text-xs font-medium text-[#6b665e]">Вес (кг)</label>
                 <input
                   type="number"
                   min={35}
@@ -410,13 +410,13 @@ export default function OnboardingPage() {
                   placeholder="68"
                   value={form.weightKg}
                   onChange={(e) => setForm((p) => ({ ...p, weightKg: e.target.value }))}
-                  className="mt-1 w-full rounded-2xl bg-[#F5F5F7] px-4 py-2.5 text-sm text-[#111113]"
+                  className="mt-1 w-full rounded-2xl bg-[#f2ede4] px-4 py-2.5 text-sm text-[#111113]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="text-xs font-medium text-[#86868B]">Телосложение</label>
+              <label className="text-xs font-medium text-[#6b665e]">Телосложение</label>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {BODY_TYPES.map((b) => (
                   <button
@@ -428,7 +428,7 @@ export default function OnboardingPage() {
                     className={`rounded-full px-3.5 py-1.5 text-xs font-medium ${
                       form.bodyType === b.value
                         ? "bg-[#111113] text-white"
-                        : "bg-[#F5F5F7] text-[#52525B]"
+                        : "bg-[#f2ede4] text-[#52525B]"
                     }`}
                   >
                     {b.label}
@@ -437,13 +437,13 @@ export default function OnboardingPage() {
               </div>
             </div>
 
-            <div className="rounded-[22px] bg-[#F5F5F7] p-4 space-y-3">
+            <div className="rounded-[22px] bg-[#f2ede4] p-4 space-y-3">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-[#111113]">
                 <Lock className="h-3.5 w-3.5" /> Интимные параметры (опционально)
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-[11px] text-[#86868B]">Грудь</label>
+                  <label className="text-[11px] text-[#6b665e]">Грудь</label>
                   <select
                     value={form.chestSize}
                     onChange={(e) => setForm((p) => ({ ...p, chestSize: e.target.value }))}
@@ -458,7 +458,7 @@ export default function OnboardingPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="text-[11px] text-[#86868B]">Пенис (см)</label>
+                  <label className="text-[11px] text-[#6b665e]">Пенис (см)</label>
                   <input
                     type="number"
                     min={6}
@@ -489,7 +489,7 @@ export default function OnboardingPage() {
             </div>
 
             <div>
-              <label className="text-xs font-medium text-[#86868B]">Мои стопы</label>
+              <label className="text-xs font-medium text-[#6b665e]">Мои стопы</label>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {PRESET_STOPS.map((s) => {
                   const active = form.stops.includes(s.id);
@@ -499,7 +499,7 @@ export default function OnboardingPage() {
                       type="button"
                       onClick={() => toggleArray("stops", s.id)}
                       className={`rounded-full px-3 py-1.5 text-[11px] font-medium ${
-                        active ? "bg-[#111113] text-white" : "bg-[#F5F5F7] text-[#52525B]"
+                        active ? "bg-[#111113] text-white" : "bg-[#f2ede4] text-[#52525B]"
                       }`}
                     >
                       {s.icon} {s.label}
@@ -516,12 +516,12 @@ export default function OnboardingPage() {
           <div className="space-y-5">
             <div className="text-center">
               <h1 className="display-title text-[22px] font-bold">Фото и скрытый альбом</h1>
-              <p className="mt-1 text-xs text-[#86868B]">
+              <p className="mt-1 text-xs text-[#6b665e]">
                 Фото профиля размыты в ленте; скрытый альбом отправляется только вами в чате.
               </p>
             </div>
 
-            <div className="rounded-[22px] bg-[#F5F5F7] p-4 space-y-3">
+            <div className="rounded-[22px] bg-[#f2ede4] p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="text-xs font-semibold">Фото профиля ({publicPhotos.length}/4)</div>
                 <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#111113] px-3.5 py-1.5 text-xs font-semibold text-white">
@@ -555,11 +555,11 @@ export default function OnboardingPage() {
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-[#111113]">
                     <Lock className="h-3.5 w-3.5" /> Скрытый альбом ({hiddenPhotos.length}/6)
                   </div>
-                  <div className="text-[11px] text-[#86868B]">
+                  <div className="text-[11px] text-[#6b665e]">
                     Отправка по желанию или по запросу в чате
                   </div>
                 </div>
-                <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#F5F5F7] px-3.5 py-1.5 text-xs font-semibold text-[#111113]">
+                <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#f2ede4] px-3.5 py-1.5 text-xs font-semibold text-[#111113]">
                   <Camera className="h-3.5 w-3.5" />
                   {uploading === "hidden" ? "..." : "Скрытое"}
                   <input
@@ -616,7 +616,7 @@ export default function OnboardingPage() {
                 className={`w-full max-w-[280px] rounded-full py-3 text-xs font-semibold ${
                   isVerified
                     ? "bg-[#111113] text-white"
-                    : "bg-[#F5F5F7] text-[#52525B]"
+                    : "bg-[#f2ede4] text-[#52525B]"
                 }`}
               >
                 {saving ? "Сохраняем..." : isVerified ? "Сохранить и перейти в ленту" : "Позже, в ленту"}

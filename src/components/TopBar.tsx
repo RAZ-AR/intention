@@ -39,13 +39,13 @@ export function TopBar() {
   if (pathname === "/onboarding") return null;
 
   return (
-    <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md">
+    <header className="sticky top-0 z-30 bg-[#f2ede4]/85 backdrop-blur-md">
       <div className="mx-auto flex max-w-md items-center justify-between px-4 py-3">
         {/* Left soft circular button (like weto menu/action) */}
         <Link
           href="/create"
           title="Создать карточку встречи"
-          className="soft-shadow flex h-10 w-10 items-center justify-center rounded-full border border-[#F0F0F2] bg-white text-[#111113] transition active:scale-95 hover:bg-[#F6F6F8]"
+          className="soft-shadow flex h-10 w-10 items-center justify-center rounded-full border border-black/[0.06] bg-white text-[#111113] transition active:scale-95 hover:bg-[#f7f3ec]"
         >
           <Plus className="h-5 w-5" strokeWidth={2.2} />
         </Link>
@@ -78,7 +78,7 @@ export function TopBar() {
           <Link
             href="/requests"
             title="Отклики и уведомления"
-            className="soft-shadow flex h-10 w-10 items-center justify-center rounded-full border border-[#F0F0F2] bg-white text-[#111113] transition active:scale-95 hover:bg-[#F6F6F8]"
+            className="soft-shadow flex h-10 w-10 items-center justify-center rounded-full border border-black/[0.06] bg-white text-[#111113] transition active:scale-95 hover:bg-[#f7f3ec]"
           >
             <Bell className="h-[18px] w-[18px]" strokeWidth={2.1} />
           </Link>

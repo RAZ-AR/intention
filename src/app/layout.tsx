@@ -30,7 +30,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ru">
+    <html lang="ru" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -39,14 +39,14 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen bg-white text-[#111113] antialiased">
+      <body className="min-h-screen text-[#111113] antialiased">
         <Script
           src="https://telegram.org/js/telegram-web-app.js"
           strategy="beforeInteractive"
         />
         <TmaProvider>
           <TopBar />
-          <main className="mx-auto min-h-[calc(100vh-8rem)] max-w-md px-4 pb-28 pt-2">
+          <main className="mx-auto min-h-[calc(100dvh-8rem)] max-w-md px-4 pb-28 pt-2">
             {children}
           </main>
           <BottomNav />

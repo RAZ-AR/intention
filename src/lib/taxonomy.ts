@@ -1,8 +1,10 @@
 import type {
+  ApplicationStatus,
   BodyType,
   Gender,
   IntentionType,
   IntimatePrivacy,
+  ListingStatus,
   PhotoPrivacy,
   PlaceOption,
 } from "@prisma/client";
@@ -232,4 +234,30 @@ export function getPreferenceMeta(id: string) {
 export function getStopMeta(stop: string) {
   const preset = PRESET_STOPS.find((s) => s.id === stop || s.label === stop);
   return preset ?? { id: stop, label: stop, icon: "⛔" };
+}
+
+const LISTING_STATUS_LABELS: Record<ListingStatus, string> = {
+  ACTIVE: "Активна",
+  MATCHED: "Участник выбран",
+  COMPLETED: "Завершена",
+  CANCELLED: "Отменена",
+  CANCELLED_AFTER_MATCH: "Отменена после выбора",
+  EXPIRED_NO_APPLICANTS: "Истекла без откликов",
+  EXPIRED_NO_SELECTION: "Истекла без выбора",
+};
+
+const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
+  PENDING: "Ждёт решения",
+  SELECTED: "Вас выбрали",
+  NOT_SELECTED: "Не выбран",
+  DECLINED: "Отклонён",
+  WITHDRAWN: "Отозван",
+};
+
+export function getListingStatusLabel(status: string): string {
+  return LISTING_STATUS_LABELS[status as ListingStatus] ?? status;
+}
+
+export function getApplicationStatusLabel(status: string): string {
+  return APPLICATION_STATUS_LABELS[status as ApplicationStatus] ?? status;
 }

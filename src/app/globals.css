@@ -2,12 +2,14 @@
 
 :root {
   color-scheme: light;
-  --bg-canvas: #ffffff;
-  --surface-soft: #f6f6f8;
-  --surface-muted: #efeff2;
+  --bg-canvas: #f2ede4;
+  --surface-soft: #ffffff;
+  --surface-muted: #e9e1d4;
   --ink-primary: #111113;
-  --ink-secondary: #86868b;
-  --border-subtle: #ececef;
+  --ink-secondary: #6b665e;
+  --border-subtle: rgba(17, 17, 19, 0.09);
+  --radius-tile: 30px;
+  --radius-inner: 22px;
 }
 
 body {
@@ -18,10 +20,30 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-.display-title {
-  letter-spacing: -0.025em;
-  line-height: 1.15;
+::selection {
+  background: #c9ee72;
+  color: #111113;
 }
+
+.display-title {
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  font-weight: 800;
+}
+
+.tile-shadow {
+  box-shadow: 0 14px 30px rgba(54, 40, 20, 0.08);
+}
+
+.soft-shadow {
+  box-shadow: 0 4px 20px rgba(54, 40, 20, 0.07);
+}
+
+/* Органический «медальон» под эмодзи — главный визуальный приём карточек */
+.blob-shape {
+  border-radius: 46% 54% 52% 48% / 52% 46% 54% 48%;
+}
+
 
 .soft-shadow {
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);

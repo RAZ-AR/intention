@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -67,6 +67,15 @@ interface ChatDetail {
   messages: ChatMessageItem[];
 }
 
+const timeFormatter = new Intl.DateTimeFormat("ru-RU", {
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+function formatMessageTime(iso: string): string {
+  return timeFormatter.format(new Date(iso));
+}
+
 export default function ChatRoomPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -90,6 +99,7 @@ export default function ChatRoomPage() {
     trust: 9,
   });
   const [reviewFeedback, setReviewFeedback] = useState("");
+  const messagesRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/chats/${id}/messages`);
@@ -109,6 +119,14 @@ export default function ChatRoomPage() {
     const timer = setInterval(load, 2500);
     return () => clearInterval(timer);
   }, [load]);
+
+  const messageCount = chat?.messages.length ?? 0;
+
+  useEffect(() => {
+    if (messageCount === 0) return;
+    const el = messagesRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messageCount]);
 
   async function sendMessage(e: React.FormEvent) {
     e.preventDefault();
@@ -162,6 +180,7 @@ export default function ChatRoomPage() {
   }
 
   async function revokeHiddenPhoto(messageId: string) {
+    if (!window.confirm("Отозвать фото? Получатель больше не сможет его открыть.")) return;
     await fetch(`/api/chats/${id}/photos`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -171,6 +190,7 @@ export default function ChatRoomPage() {
   }
 
   async function declinePhotoRequest(messageId: string) {
+    if (!window.confirm("Отклонить запрос на скрытое фото?")) return;
     await fetch(`/api/chats/${id}/photos`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -231,6 +251,13 @@ export default function ChatRoomPage() {
 
   async function handleBlock() {
     if (!chat) return;
+    if (
+      !window.confirm(
+        `Заблокировать ${chat.peer.displayName}? Вы больше не сможете обмениваться сообщениями.`
+      )
+    ) {
+      return;
+    }
     await fetch("/api/safety", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -272,14 +299,15 @@ export default function ChatRoomPage() {
   ].filter(Boolean);
 
   return (
-    <div className="flex h-[calc(100vh-11rem)] flex-col">
+    <div className="flex h-[calc(100dvh-11rem)] min-h-[420px] flex-col">
       {/* Clean Weto Header Card */}
-      <div className="rounded-[24px] bg-[#F7F7F9] p-3.5 space-y-2.5">
+      <div className="tile-shadow rounded-[26px] border border-black/[0.06] bg-white p-3.5 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => router.push("/chats")}
+              aria-label="Назад к списку чатов"
               className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#111113] shadow-sm"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -309,6 +337,7 @@ export default function ChatRoomPage() {
               type="button"
               onClick={handleBlock}
               title="Заблокировать"
+              aria-label={`Заблокировать ${chat.peer.displayName}`}
               className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#71717A] hover:text-[#E53935]"
             >
               <ShieldBan className="h-3.5 w-3.5" />
@@ -319,7 +348,7 @@ export default function ChatRoomPage() {
         {(peerParams.length > 0 || chat.sharedPreferences.length > 0) && (
           <div className="flex flex-wrap gap-1 text-[10px]">
             {peerParams.map((p) => (
-              <span key={p} className="rounded-full bg-white px-2.5 py-0.5 text-[#52525B]">
+              <span key={p} className="rounded-full bg-[#f2ede4] px-2.5 py-0.5 text-[#52525B]">
                 {p}
               </span>
             ))}
@@ -363,10 +392,17 @@ export default function ChatRoomPage() {
       </div>
 
       {/* Messages */}
-      <div className="my-3 flex-1 space-y-2.5 overflow-y-auto px-1">
+      <div ref={messagesRef} className="my-3 flex flex-1 flex-col overflow-y-auto px-1">
+        <div className="mt-auto space-y-2.5">
         {chat.messages.length === 0 ? (
-          <div className="py-10 text-center text-xs text-[#86868B]">
-            Чат эфемерный — договоритесь о встрече или обменяйтесь скрытыми фото.
+          <div className="flex flex-col items-center gap-2 py-12 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#f2ede4] text-[#86868B]">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <p className="text-xs font-semibold text-[#111113]">Пока тихо</p>
+            <p className="max-w-[240px] text-[11px] text-[#86868B]">
+              Договоритесь о встрече или обменяйтесь скрытыми фото — чат исчезнет по таймеру.
+            </p>
           </div>
         ) : (
           chat.messages.map((m) => {
@@ -375,7 +411,7 @@ export default function ChatRoomPage() {
             if (m.kind === "PHOTO_REQUEST") {
               return (
                 <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                  <div className="max-w-[85%] rounded-[20px] border border-[#E5E5EA] bg-[#F7F7F9] p-3.5 text-xs text-[#111113] space-y-2">
+                  <div className="max-w-[85%] rounded-[20px] border border-black/[0.06] bg-white p-3.5 text-xs text-[#111113] space-y-2">
                     <div className="flex items-center gap-1.5 font-semibold">
                       <Lock className="h-3.5 w-3.5" />
                       {mine ? "Вы запросили скрытое фото" : `${chat.peer.displayName} запрашивает скрытое фото`}
@@ -420,7 +456,7 @@ export default function ChatRoomPage() {
 
               return (
                 <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
-                  <div className="w-56 overflow-hidden rounded-[20px] border border-[#E5E5EA] bg-[#F7F7F9] p-2 space-y-2">
+                  <div className="w-56 overflow-hidden rounded-[20px] border border-black/[0.06] bg-[#f7f3ec] p-2 space-y-2">
                     {m.isRevoked ? (
                       <div className="flex items-center justify-center gap-1.5 py-6 text-[11px] text-[#86868B]">
                         <EyeOff className="h-4 w-4" /> Доступ отозван
@@ -456,7 +492,10 @@ export default function ChatRoomPage() {
                     )}
 
                     <div className="flex items-center justify-between px-1 text-[10px] text-[#71717A]">
-                      <span>{m.viewOnce ? "🔒 1 просмотр" : "🔒 Скрытое фото"}</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        {m.viewOnce ? "🔒 1 просмотр" : "🔒 Скрытое фото"}
+                        <span className="text-[#A1A1AA]">{formatMessageTime(m.createdAt)}</span>
+                      </span>
                       {mine && !m.isRevoked && (
                         <button
                           type="button"
@@ -478,15 +517,23 @@ export default function ChatRoomPage() {
                   className={`max-w-[82%] rounded-[20px] px-4 py-2.5 text-sm ${
                     mine
                       ? "bg-[#111113] text-white rounded-br-sm"
-                      : "bg-[#F4F4F6] text-[#111113] rounded-bl-sm"
+                      : "border border-black/[0.06] bg-white text-[#111113] rounded-bl-sm"
                   }`}
                 >
                   <p className="whitespace-pre-wrap break-words">{m.body}</p>
+                  <div
+                    className={`mt-1 text-right text-[10px] ${
+                      mine ? "text-white/55" : "text-[#86868B]"
+                    }`}
+                  >
+                    {formatMessageTime(m.createdAt)}
+                  </div>
                 </div>
               </div>
             );
           })
         )}
+        </div>
       </div>
 
       {notice && (
@@ -494,7 +541,10 @@ export default function ChatRoomPage() {
       )}
 
       {/* Clean Pill Composer */}
-      <form onSubmit={sendMessage} className="flex items-center gap-1.5">
+      <form
+        onSubmit={sendMessage}
+        className="flex items-center gap-1.5 rounded-full border border-black/[0.06] bg-white p-1.5 shadow-[0_6px_20px_rgba(54,40,20,0.06)]"
+      >
         <button
           type="button"
           onClick={() => {
@@ -502,7 +552,8 @@ export default function ChatRoomPage() {
             setShowPhotoPicker(true);
           }}
           title="Отправить фото из скрытого альбома"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F5F5F7] text-[#111113] hover:bg-[#EAEAEF]"
+          aria-label="Отправить фото из скрытого альбома"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f2ede4] text-[#111113] hover:bg-[#e9e1d4]"
         >
           <Lock className="h-4 w-4" />
         </button>
@@ -511,7 +562,8 @@ export default function ChatRoomPage() {
           type="button"
           onClick={requestHiddenPhoto}
           title="Запросить скрытое фото"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F5F5F7] text-[#52525B] hover:bg-[#EAEAEF]"
+          aria-label="Запросить скрытое фото"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f2ede4] text-[#52525B] hover:bg-[#e9e1d4]"
         >
           <ImagePlus className="h-4 w-4" />
         </button>
@@ -520,12 +572,13 @@ export default function ChatRoomPage() {
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Сообщение..."
-          className="min-w-0 flex-1 rounded-full bg-[#F5F5F7] px-4 py-2.5 text-sm text-[#111113] placeholder:text-[#A1A1AA] focus:bg-[#EFEFF2] focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm text-[#111113] placeholder:text-[#8a857c] focus:outline-none"
         />
         <button
           type="submit"
           disabled={sending || !text.trim()}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#111113] text-white transition active:scale-95 disabled:opacity-40"
+          aria-label="Отправить сообщение"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#111113] text-white transition active:scale-95 disabled:opacity-40"
         >
           <Send className="h-4 w-4" />
         </button>
@@ -542,13 +595,14 @@ export default function ChatRoomPage() {
               <button
                 type="button"
                 onClick={() => setShowPhotoPicker(false)}
-                className="rounded-full bg-[#F5F5F7] p-1.5 text-[#52525B]"
+                aria-label="Закрыть скрытый альбом"
+                className="rounded-full bg-[#f2ede4] p-1.5 text-[#52525B]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <label className="flex items-center justify-between rounded-2xl bg-[#F5F5F7] px-3.5 py-2.5 text-xs">
+            <label className="flex items-center justify-between rounded-2xl bg-[#f2ede4] px-3.5 py-2.5 text-xs">
               <span>Одноразовый просмотр (исчезнет после открытия)</span>
               <input
                 type="checkbox"
@@ -591,9 +645,10 @@ export default function ChatRoomPage() {
             className="soft-shadow w-full max-w-sm space-y-4 rounded-[28px] bg-white p-6 text-[#111113]"
           >
             <div>
-              <h2 className="display-title text-xl font-bold">
-                Оценить встречу с {chat.peer.displayName}
-              </h2>
+              <h2 className="display-title text-xl font-bold">Оценить встречу</h2>
+              <p className="mt-1 text-xs font-semibold text-[#111113]">
+                {chat.peer.displayName}
+              </p>
               <p className="mt-1 text-[11px] text-[#86868B]">
                 Оценка слепая: откроется после того, как оба проголосуют (или через 48ч).
               </p>
@@ -628,7 +683,7 @@ export default function ChatRoomPage() {
               <button
                 type="button"
                 onClick={() => setShowReview(false)}
-                className="flex-1 rounded-full bg-[#F5F5F7] py-2.5 text-xs font-semibold text-[#52525B]"
+                className="flex-1 rounded-full bg-[#f2ede4] py-2.5 text-xs font-semibold text-[#52525B]"
               >
                 Отмена
               </button>

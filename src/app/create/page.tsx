@@ -12,6 +12,7 @@ import {
   PRESET_STOPS,
 } from "@/lib/taxonomy";
 import { MAX_LISTING_BODY_LENGTH } from "@/lib/domain/listing-lifecycle";
+import { getIntentionTheme } from "@/lib/intention-theme";
 
 function toLocalDateTimeValue(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -106,15 +107,15 @@ export default function CreateListingPage() {
 
   if (!isVerified) {
     return (
-      <div className="rounded-[24px] bg-[#F7F7F9] p-6 text-center">
+      <div className="rounded-[26px] border border-black/[0.06] bg-white p-6 text-center">
         <ShieldAlert className="mx-auto h-9 w-9 text-[#111113]" />
-        <h1 className="display-title mt-3 text-lg font-bold">Нужна верификация</h1>
-        <p className="mt-1 text-xs text-[#86868B]">
+        <h1 className="display-title mt-3 text-[24px] font-extrabold">Нужна верификация</h1>
+        <p className="mt-1 text-xs text-[#6b665e]">
           Чтобы публиковать карточки и откликаться на встречи, пройдите одноразовую проверку селфи-жестом.
         </p>
         <Link
           href="/profile/verify"
-          className="mt-4 inline-block rounded-full bg-[#111113] px-5 py-2.5 text-xs font-semibold text-white"
+          className="mt-4 inline-block rounded-full bg-[#111113] px-5 py-2.5 text-xs font-bold text-white"
         >
           Пройти верификацию
         </Link>
@@ -124,28 +125,36 @@ export default function CreateListingPage() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <div className="text-center">
-        <h1 className="display-title text-[22px] font-bold text-[#111113]">
+      <div>
+        <h1 className="display-title text-[30px] font-extrabold text-[#111113]">
           Новая встреча
         </h1>
-        <p className="mt-1 text-xs text-[#86868B]">
+        <p className="mt-1 text-xs text-[#6b665e]">
           Основное понятно по иконкам, описание — до {MAX_LISTING_BODY_LENGTH} символов.
         </p>
       </div>
 
       {/* Format */}
       <div>
-        <label className="text-xs font-medium text-[#86868B]">Формат</label>
+        <label className="text-xs font-semibold text-[#111113]">Формат</label>
         <div className="mt-2 grid grid-cols-3 gap-1.5">
           {INTENTIONS.map((item) => (
             <button
               key={item.value}
               type="button"
               onClick={() => setForm((p) => ({ ...p, intention: item.value }))}
-              className={`rounded-full px-2.5 py-2 text-xs font-medium transition ${
+              style={
                 form.intention === item.value
-                  ? "bg-[#111113] text-white"
-                  : "bg-[#F5F5F7] text-[#52525B]"
+                  ? {
+                      backgroundColor: getIntentionTheme(item.value).bg,
+                      color: getIntentionTheme(item.value).ink,
+                    }
+                  : undefined
+              }
+              className={`rounded-full px-2.5 py-2.5 text-xs transition active:scale-95 ${
+                form.intention === item.value
+                  ? "font-extrabold shadow-sm"
+                  : "border border-black/[0.06] bg-white font-medium text-[#52525B]"
               }`}
             >
               {item.icon} {item.shortLabel}
@@ -157,8 +166,8 @@ export default function CreateListingPage() {
       {/* Soft weto-style story textarea */}
       <div>
         <div className="flex items-center justify-between">
-          <label className="text-xs font-medium text-[#86868B]">Описание встречи</label>
-          <span className="text-[11px] text-[#86868B]">
+          <label className="text-xs font-semibold text-[#111113]">Описание встречи</label>
+          <span className="text-[11px] text-[#6b665e]">
             {form.body.length} / {MAX_LISTING_BODY_LENGTH}
           </span>
         </div>
@@ -168,13 +177,13 @@ export default function CreateListingPage() {
           value={form.body}
           onChange={(e) => setForm((p) => ({ ...p, body: e.target.value }))}
           placeholder="Коротко расскажите о планах, атмосфере и ожиданиях..."
-          className="mt-1.5 w-full rounded-[22px] bg-[#F5F5F7] p-4 text-sm text-[#111113] placeholder:text-[#A1A1AA] focus:bg-[#EFEFF2] focus:outline-none"
+          className="mt-1.5 w-full rounded-[22px] border border-black/[0.06] bg-white p-4 text-sm text-[#111113] placeholder:text-[#8a857c] focus:bg-[#e9e1d4] focus:outline-none"
           required
         />
       </div>
 
       {/* Time & Selection Deadline */}
-      <div className="rounded-[22px] bg-[#F5F5F7] p-4 space-y-3">
+      <div className="rounded-[22px] border border-black/[0.06] bg-white p-4 space-y-3">
         <div className="flex items-center justify-between">
           <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#111113]">
             <Clock className="h-3.5 w-3.5" /> Время начала
@@ -226,7 +235,7 @@ export default function CreateListingPage() {
       {/* Place & Target Genders */}
       <div className="space-y-3">
         <div>
-          <label className="text-xs font-medium text-[#86868B]">Место</label>
+          <label className="text-xs font-semibold text-[#111113]">Место</label>
           <div className="mt-1.5 grid grid-cols-2 gap-1.5">
             {PLACE_OPTIONS.map((p) => (
               <button
@@ -236,7 +245,7 @@ export default function CreateListingPage() {
                 className={`rounded-full px-3 py-2 text-left text-xs font-medium ${
                   form.placeOption === p.value
                     ? "bg-[#111113] text-white"
-                    : "bg-[#F5F5F7] text-[#52525B]"
+                    : "border border-black/[0.06] bg-white text-[#52525B]"
                 }`}
               >
                 {p.icon} {p.shortLabel}
@@ -246,7 +255,7 @@ export default function CreateListingPage() {
         </div>
 
         <div>
-          <label className="text-xs font-medium text-[#86868B]">Кого жду</label>
+          <label className="text-xs font-semibold text-[#111113]">Кого жду</label>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {GENDERS.map((g) => {
               const active = form.targetGenders.includes(g.value);
@@ -256,7 +265,7 @@ export default function CreateListingPage() {
                   type="button"
                   onClick={() => toggleArray("targetGenders", g.value)}
                   className={`rounded-full px-3 py-1.5 text-xs font-medium ${
-                    active ? "bg-[#111113] text-white" : "bg-[#F5F5F7] text-[#52525B]"
+                    active ? "bg-[#111113] text-white" : "border border-black/[0.06] bg-white text-[#52525B]"
                   }`}
                 >
                   {g.icon} {g.label}
@@ -273,7 +282,7 @@ export default function CreateListingPage() {
               const next = CITIES.find((c) => c.name === e.target.value) ?? CITIES[0];
               setForm((p) => ({ ...p, city: next.name, district: next.districts[0] }));
             }}
-            className="rounded-2xl bg-[#F5F5F7] px-3.5 py-2.5 text-xs font-medium text-[#111113]"
+            className="rounded-2xl border border-black/[0.06] bg-white px-3.5 py-2.5 text-xs font-medium text-[#111113]"
           >
             {CITIES.map((c) => (
               <option key={c.name} value={c.name}>
@@ -284,7 +293,7 @@ export default function CreateListingPage() {
           <select
             value={form.district}
             onChange={(e) => setForm((p) => ({ ...p, district: e.target.value }))}
-            className="rounded-2xl bg-[#F5F5F7] px-3.5 py-2.5 text-xs font-medium text-[#111113]"
+            className="rounded-2xl border border-black/[0.06] bg-white px-3.5 py-2.5 text-xs font-medium text-[#111113]"
           >
             {cityMeta.districts.map((d) => (
               <option key={d} value={d}>
@@ -295,7 +304,7 @@ export default function CreateListingPage() {
         </div>
 
         <div>
-          <label className="text-xs font-medium text-[#86868B]">Стопы</label>
+          <label className="text-xs font-semibold text-[#111113]">Стопы</label>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {PRESET_STOPS.map((s) => {
               const active = form.stops.includes(s.id);
@@ -305,7 +314,7 @@ export default function CreateListingPage() {
                   type="button"
                   onClick={() => toggleArray("stops", s.id)}
                   className={`rounded-full px-3 py-1.5 text-[11px] font-medium ${
-                    active ? "bg-[#111113] text-white" : "bg-[#F5F5F7] text-[#52525B]"
+                    active ? "bg-[#111113] text-white" : "border border-black/[0.06] bg-white text-[#52525B]"
                   }`}
                 >
                   {s.icon} {s.label}
@@ -321,7 +330,7 @@ export default function CreateListingPage() {
       <button
         type="submit"
         disabled={submitting}
-        className="w-full rounded-full bg-[#111113] py-3.5 text-sm font-semibold text-white transition active:scale-95 hover:bg-black disabled:opacity-50"
+        className="w-full rounded-full bg-[#111113] py-3.5 text-sm font-bold text-white transition active:scale-95 hover:bg-black disabled:opacity-50"
       >
         {submitting ? "Публикуем..." : "Опубликовать встречу"}
       </button>
