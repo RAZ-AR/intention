@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
+import { listingVars, notifyUser } from "@/lib/telegram-notify";
 
 export async function POST(
   request: Request,
@@ -69,6 +70,17 @@ export async function POST(
       applicantId: user.id,
       note,
       status: "PENDING",
+    },
+  });
+
+  await notifyUser({
+    userId: listing.authorId,
+    kind: "new_application",
+    path: "/requests",
+    vars: {
+      ...listingVars(listing),
+      senderName: user.profile?.displayName,
+      preview: note || undefined,
     },
   });
 

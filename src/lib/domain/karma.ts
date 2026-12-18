@@ -1,3 +1,5 @@
+import { DEFAULT_LOCALE, translate, type Locale, type MessageKey } from "@/lib/i18n";
+
 export const RATING_CRITERIA = [
   {
     key: "punctuality",
@@ -27,6 +29,17 @@ export const RATING_CRITERIA = [
 ] as const;
 
 export type RatingCriterionKey = (typeof RATING_CRITERIA)[number]["key"];
+
+/** Подпись критерия на нужном языке: ru по умолчанию. */
+export function getRatingCriterionLabel(
+  key: RatingCriterionKey,
+  locale: Locale = DEFAULT_LOCALE
+): string {
+  const messageKey = `rating.${key}.label` as MessageKey;
+  const translated = translate(locale, messageKey);
+  if (translated !== messageKey) return translated;
+  return RATING_CRITERIA.find((c) => c.key === key)?.label ?? key;
+}
 
 export interface ReviewScores {
   punctuality: number;

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { BookmarkCheck, ShieldCheck } from "lucide-react";
 import { CountdownBadge } from "@/components/CountdownBadge";
 import { getIntentionMeta } from "@/lib/taxonomy";
-import { getIntentionTheme } from "@/lib/intention-theme";
+import { getAura } from "@/lib/intention-theme";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
 import type { IntentionType } from "@prisma/client";
 
 interface ChatSummary {
@@ -15,6 +16,7 @@ interface ChatSummary {
   iSaved: boolean;
   peerSaved: boolean;
   listing: {
+    id: string;
     intention: IntentionType;
     startsAt: string;
     district: string;
@@ -30,6 +32,7 @@ interface ChatSummary {
 }
 
 export default function ChatsListPage() {
+  const { locale, t } = useLocale();
   const [chats, setChats] = useState<ChatSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -54,27 +57,27 @@ export default function ChatsListPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="display-title text-[28px] font-extrabold text-[#111113]">Чаты</h1>
-        <p className="mt-1 text-xs text-[#6b665e]">
-          Исчезают через 12 часов после начала встречи, если оба не сохранили.
-        </p>
+        <h1 className="display-title text-[28px] font-extrabold text-[#111113]">
+          {t("chats.title")}
+        </h1>
+        <p className="mt-1 text-xs text-[#665c68]">{t("chats.subtitle")}</p>
       </div>
 
       {chats.length === 0 ? (
-        <div className="rounded-[26px] border border-dashed border-black/15 bg-white/50 p-8 text-center text-xs text-[#6b665e]">
-          Активных чатов пока нет. Чат откроется сразу после выбора на встречу.
+        <div className="rounded-[26px] border border-dashed border-black/15 bg-white/50 p-8 text-center text-xs text-[#665c68]">
+          {t("chats.empty")}
         </div>
       ) : (
         <div className="space-y-2">
           {chats.map((chat) => {
-            const intention = getIntentionMeta(chat.listing.intention);
-            const theme = getIntentionTheme(chat.listing.intention);
+            const intention = getIntentionMeta(chat.listing.intention, locale);
+            const theme = getAura(chat.listing.id, chat.listing.intention);
             const isSaved = chat.status === "SAVED";
             return (
               <Link
                 key={chat.id}
                 href={`/chats/${chat.id}`}
-                className="tile-shadow flex items-center justify-between gap-3 rounded-[24px] border border-black/[0.06] bg-white p-3 transition active:scale-[0.99] hover:bg-[#fdfbf7]"
+                className="tile-shadow flex items-center justify-between gap-3 rounded-[24px] border border-black/[0.06] bg-white p-3 transition active:scale-[0.99] hover:bg-[#fdf9fa]"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   {chat.peer.avatarUrl ? (
@@ -84,7 +87,7 @@ export default function ChatsListPage() {
                       className="h-12 w-12 shrink-0 rounded-full object-cover"
                     />
                   ) : (
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#f2ede4] text-sm font-bold text-[#111113]">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#f3eaed] text-sm font-bold text-[#111113]">
                       {chat.peer.displayName.slice(0, 1)}
                     </div>
                   )}
@@ -99,13 +102,13 @@ export default function ChatsListPage() {
                       )}
                       <span
                         className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px]"
-                        style={{ backgroundColor: theme.bg }}
+                        style={{ background: `${theme.orb}, ${theme.background}` }}
                       >
                         {intention.icon}
                       </span>
                     </div>
                     <p className="truncate text-xs text-[#86868B]">
-                      {chat.lastMessage?.body || "Чат открыт — договоритесь о деталях"}
+                      {chat.lastMessage?.body || t("chats.openHint")}
                     </p>
                   </div>
                 </div>
@@ -113,7 +116,7 @@ export default function ChatsListPage() {
                 <div className="shrink-0">
                   {isSaved ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#111113] px-2.5 py-1 text-[10px] font-semibold text-white">
-                      <BookmarkCheck className="h-3 w-3" /> Сохранён
+                      <BookmarkCheck className="h-3 w-3" /> {t("chats.saved")}
                     </span>
                   ) : (
                     <CountdownBadge targetIso={chat.expiresAt} prefix="" />

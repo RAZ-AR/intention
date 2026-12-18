@@ -3,10 +3,22 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Search, SlidersHorizontal, Plus, Sparkles } from "lucide-react";
-import { GENDERS, INTENTIONS, PLACE_OPTIONS } from "@/lib/taxonomy";
+import {
+  GENDERS,
+  INTENTIONS,
+  PLACE_OPTIONS,
+  getGenderMeta,
+  getIntentionMeta,
+  getPlaceMeta,
+} from "@/lib/taxonomy";
 import { ListingCard, type FeedListingItem } from "@/components/ListingCard";
+import { getAura } from "@/lib/intention-theme";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
+
+const AGE_OK_KEY = "intention_age_confirmed";
 
 export default function FeedPage() {
+  const { locale, t } = useLocale();
   const [listings, setListings] = useState<FeedListingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
@@ -15,6 +27,7 @@ export default function FeedPage() {
   const [gender, setGender] = useState("");
   const [includeAdult, setIncludeAdult] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  const [adultGateOpen, setAdultGateOpen] = useState(false);
 
   const loadFeed = useCallback(async () => {
     setLoading(true);
@@ -34,9 +47,36 @@ export default function FeedPage() {
   }, [q, intention, placeOption, gender, includeAdult]);
 
   useEffect(() => {
-    const t = setTimeout(loadFeed, 180);
-    return () => clearTimeout(t);
+    const t2 = setTimeout(loadFeed, 180);
+    return () => clearTimeout(t2);
   }, [loadFeed]);
+
+  // Соврал в прошлый раз — карточки всё равно скрыты, но гейт спросит снова.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.localStorage.getItem(AGE_OK_KEY) === "1") {
+      setIncludeAdult(true);
+    }
+  }, []);
+
+  function toggleAdult() {
+    if (includeAdult) {
+      setIncludeAdult(false);
+      if (intention === "ADULT_18") setIntention("");
+      return;
+    }
+    if (typeof window !== "undefined" && window.localStorage.getItem(AGE_OK_KEY) === "1") {
+      setIncludeAdult(true);
+      return;
+    }
+    setAdultGateOpen(true);
+  }
+
+  function confirmAdultAndClose() {
+    window.localStorage.setItem(AGE_OK_KEY, "1");
+    setAdultGateOpen(false);
+    setIncludeAdult(true);
+  }
 
   const activeFiltersCount = [placeOption, gender, includeAdult ? "1" : ""].filter(Boolean).length;
 
@@ -44,17 +84,17 @@ export default function FeedPage() {
     <div className="space-y-5">
       {/* Редакционный герой вместо дублирующей ленты аватаров */}
       <section className="pt-1">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.06] bg-white/70 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.08em] text-[#111113]">
-          <Sparkles className="h-3 w-3" strokeWidth={2.4} />
-          Спонтанно · конфиденциально
+        <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#665c68]">
+          <Sparkles className="h-3 w-3" strokeWidth={2} />
+          {t("feed.badge")}
         </span>
-        <h1 className="display-title mt-2.5 text-[34px] font-extrabold">
-          Сбежим от
+        <h1 className="display-title mt-2 text-[44px]">
+          {t("feed.title.line1")}
           <br />
-          обычного?
+          <em className="pl-[0.6em] font-normal">{t("feed.title.line2")}</em>
         </h1>
-        <p className="mt-2 max-w-[290px] text-xs leading-relaxed text-[#6b665e]">
-          Встречи с чётким намерением и дедлайном выбора. Без переписок на неделю.
+        <p className="mt-2 max-w-[290px] text-xs leading-relaxed text-[#665c68]">
+          {t("feed.subtitle")}
         </p>
       </section>
 
@@ -65,18 +105,18 @@ export default function FeedPage() {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Район, формат, текст..."
-            className="w-full rounded-full border border-black/[0.06] bg-white py-3 pl-10 pr-4 text-sm text-[#111113] placeholder:text-[#8a857c] focus:outline-none focus:ring-2 focus:ring-[#111113]/15"
+            placeholder={t("feed.searchPlaceholder")}
+            className="w-full rounded-full border border-black/[0.06] bg-white py-3 pl-10 pr-4 text-sm text-[#111113] placeholder:text-[#857a86] focus:outline-none focus:ring-2 focus:ring-[#111113]/15"
           />
         </div>
         <button
           type="button"
           onClick={() => setShowFilters((s) => !s)}
-          aria-label="Фильтры"
+          aria-label={t("feed.filters")}
           className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition active:scale-95 ${
             showFilters || activeFiltersCount > 0
               ? "bg-[#111113] text-white"
-              : "border border-black/[0.06] bg-white text-[#111113] hover:bg-[#f7f3ec]"
+              : "border border-black/[0.06] bg-white text-[#111113] hover:bg-[#f9f3f5]"
           }`}
         >
           <SlidersHorizontal className="h-4 w-4" strokeWidth={2.2} />
@@ -96,82 +136,86 @@ export default function FeedPage() {
           className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-bold transition active:scale-95 ${
             intention === ""
               ? "bg-[#111113] text-white"
-              : "border border-black/[0.06] bg-white text-[#111113] hover:bg-[#f7f3ec]"
+              : "border border-black/[0.06] bg-white text-[#111113] hover:bg-[#f9f3f5]"
           }`}
         >
-          Все
+          {t("common.all")}
         </button>
-        {INTENTIONS.filter((i) => !i.adultOnly || includeAdult).map((item) => (
-          <button
-            key={item.value}
-            type="button"
-            onClick={() => setIntention(intention === item.value ? "" : item.value)}
-            className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-bold transition active:scale-95 ${
-              intention === item.value
-                ? "bg-[#111113] text-white"
-                : "border border-black/[0.06] bg-white text-[#111113] hover:bg-[#f7f3ec]"
-            }`}
-          >
-            {item.icon} {item.shortLabel}
-          </button>
-        ))}
+        {INTENTIONS.filter((i) => !i.adultOnly || includeAdult).map((item) => {
+          const meta = getIntentionMeta(item.value, locale);
+          return (
+            <button
+              key={item.value}
+              type="button"
+              onClick={() => setIntention(intention === item.value ? "" : item.value)}
+              className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-bold transition active:scale-95 ${
+                intention === item.value
+                  ? "bg-[#111113] text-white"
+                  : "border border-black/[0.06] bg-white text-[#111113] hover:bg-[#f9f3f5]"
+              }`}
+            >
+              {meta.icon} {meta.shortLabel}
+            </button>
+          );
+        })}
       </div>
 
       {/* Фильтры */}
       {showFilters && (
         <div className="tile-shadow space-y-4 rounded-[26px] border border-black/[0.06] bg-white p-4 text-xs">
           <div>
-            <div className="mb-2 font-extrabold text-[#111113]">Место встречи</div>
+            <div className="mb-2 font-extrabold text-[#111113]">{t("feed.filter.place")}</div>
             <div className="flex flex-wrap gap-1.5">
-              {PLACE_OPTIONS.map((p) => (
-                <button
-                  key={p.value}
-                  type="button"
-                  onClick={() => setPlaceOption(placeOption === p.value ? "" : p.value)}
-                  className={`rounded-full px-3 py-1.5 font-semibold transition ${
-                    placeOption === p.value
-                      ? "bg-[#111113] text-white"
-                      : "bg-[#f2ede4] text-[#111113]"
-                  }`}
-                >
-                  {p.icon} {p.shortLabel}
-                </button>
-              ))}
+              {PLACE_OPTIONS.map((p) => {
+                const meta = getPlaceMeta(p.value, locale);
+                return (
+                  <button
+                    key={p.value}
+                    type="button"
+                    onClick={() => setPlaceOption(placeOption === p.value ? "" : p.value)}
+                    className={`rounded-full px-3 py-1.5 font-semibold transition ${
+                      placeOption === p.value
+                        ? "bg-[#111113] text-white"
+                        : "bg-[#f3eaed] text-[#111113]"
+                    }`}
+                  >
+                    {meta.icon} {meta.shortLabel}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <div>
-            <div className="mb-2 font-extrabold text-[#111113]">Кого ищут</div>
+            <div className="mb-2 font-extrabold text-[#111113]">{t("feed.filter.who")}</div>
             <div className="flex flex-wrap gap-1.5">
-              {GENDERS.map((g) => (
-                <button
-                  key={g.value}
-                  type="button"
-                  onClick={() => setGender(gender === g.value ? "" : g.value)}
-                  className={`rounded-full px-3 py-1.5 font-semibold transition ${
-                    gender === g.value
-                      ? "bg-[#111113] text-white"
-                      : "bg-[#f2ede4] text-[#111113]"
-                  }`}
-                >
-                  {g.icon} {g.shortLabel}
-                </button>
-              ))}
+              {GENDERS.map((g) => {
+                const meta = getGenderMeta(g.value, locale);
+                return (
+                  <button
+                    key={g.value}
+                    type="button"
+                    onClick={() => setGender(gender === g.value ? "" : g.value)}
+                    className={`rounded-full px-3 py-1.5 font-semibold transition ${
+                      gender === g.value
+                        ? "bg-[#111113] text-white"
+                        : "bg-[#f3eaed] text-[#111113]"
+                    }`}
+                  >
+                    {meta.icon} {meta.shortLabel}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <label className="flex items-center justify-between rounded-2xl bg-[#f2ede4] px-3.5 py-2.5">
-            <span className="font-semibold text-[#111113]">
-              🔞 Показать 18+ карточки <span className="text-[#6b665e]">(подтверждаю 18+)</span>
-            </span>
+          <label className="flex items-center justify-between gap-3 rounded-2xl bg-[#f3eaed] px-3.5 py-2.5">
+            <span className="font-semibold text-[#111113]">{t("feed.adultToggle")}</span>
             <input
               type="checkbox"
               checked={includeAdult}
-              onChange={(e) => {
-                setIncludeAdult(e.target.checked);
-                if (!e.target.checked && intention === "ADULT_18") setIntention("");
-              }}
-              className="h-4 w-4 accent-[#111113]"
+              onChange={toggleAdult}
+              className="h-4 w-4 shrink-0 accent-[#111113]"
             />
           </label>
         </div>
@@ -183,30 +227,86 @@ export default function FeedPage() {
           {[1, 2].map((i) => (
             <div
               key={i}
-              className="h-[268px] animate-pulse rounded-[30px] bg-white/60"
+              className="h-[340px] animate-pulse rounded-[28px]"
+              style={{
+                background:
+                  "linear-gradient(170deg, rgba(255,255,255,0.7), rgba(246,214,224,0.6) 60%, rgba(214,226,245,0.6))",
+              }}
             />
           ))}
         </div>
       ) : listings.length === 0 ? (
-        <div className="tile-shadow rounded-[30px] bg-[#c9ee72] p-6 text-[#14180a]">
-          <p className="display-title text-[22px] font-extrabold">
-            Пока никого рядом
-          </p>
-          <p className="mt-1.5 max-w-[260px] text-xs leading-relaxed text-[#46521f]">
-            Создайте карточку за 30 секунд — отклики придут до дедлайна выбора.
-          </p>
-          <Link
-            href="/create"
-            className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#14180a] px-5 py-2.5 text-xs font-bold text-white transition active:scale-95"
-          >
-            <Plus className="h-4 w-4" strokeWidth={2.6} /> Создать встречу
-          </Link>
-        </div>
+        (() => {
+          const aura = getAura("empty-feed");
+          return (
+            <div
+              className="aura-card rounded-[28px] p-6"
+              style={{ background: aura.background, color: aura.ink }}
+            >
+              <div aria-hidden className="aura-orb" style={{ background: aura.orb }} />
+              <div aria-hidden className="aura-grain" />
+              <div className="relative z-[1]">
+                <p className="display-title text-[32px] italic" style={{ color: aura.accent }}>
+                  {t("feed.empty.title")}
+                </p>
+                <p
+                  className="mt-2 max-w-[260px] text-[13px] leading-relaxed"
+                  style={{ color: aura.muted }}
+                >
+                  {t("feed.empty.text")}
+                </p>
+                <Link
+                  href="/create"
+                  className="mt-5 inline-flex min-h-11 items-center gap-1.5 rounded-full px-5 text-xs font-semibold transition active:scale-95"
+                  style={{ backgroundColor: aura.actionBg, color: aura.actionInk }}
+                >
+                  <Plus className="h-4 w-4" strokeWidth={2.4} /> {t("feed.empty.action")}
+                </Link>
+              </div>
+            </div>
+          );
+        })()
       ) : (
         <div className="space-y-4">
           {listings.map((item) => (
             <ListingCard key={item.id} item={item} onApplied={loadFeed} />
           ))}
+        </div>
+      )}
+
+      {/* Подтверждение возраста перед 18+ лентой */}
+      {adultGateOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="age-gate-title"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 backdrop-blur-sm sm:items-center"
+        >
+          <div className="tile-shadow w-full max-w-sm rounded-[28px] bg-white p-5 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#f3eaed] text-xl">
+              🔞
+            </div>
+            <h2 id="age-gate-title" className="display-title mt-3 text-[20px] font-extrabold">
+              {t("gate.title")}
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#665c68]">{t("gate.text")}</p>
+            <div className="mt-4 space-y-2">
+              <button
+                type="button"
+                onClick={confirmAdultAndClose}
+                className="w-full rounded-full bg-[#111113] py-3 text-sm font-bold text-white transition active:scale-95"
+              >
+                {t("gate.yes")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAdultGateOpen(false)}
+                className="w-full rounded-full bg-[#f3eaed] py-3 text-sm font-bold text-[#111113] transition active:scale-95"
+              >
+                {t("gate.no")}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

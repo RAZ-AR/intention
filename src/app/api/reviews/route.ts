@@ -9,6 +9,7 @@ import {
   computeBayesianRating,
   KARMA_DELTAS,
 } from "@/lib/domain/karma";
+import { listingVars, notifyMany } from "@/lib/telegram-notify";
 
 const reviewSchema = z.object({
   listingId: z.string(),
@@ -170,6 +171,11 @@ export async function POST(request: Request) {
     await Promise.all([
       recalculateUserRating(targetUserId),
       recalculateUserRating(user.id),
+    ]);
+    const vars = listingVars(chat.listing);
+    await notifyMany([
+      { userId: targetUserId, kind: "review_opened", path: "/profile", vars },
+      { userId: user.id, kind: "review_opened", path: "/profile", vars },
     ]);
   }
 

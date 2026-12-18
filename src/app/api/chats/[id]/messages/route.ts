@@ -7,6 +7,7 @@ import {
   canViewIntimateParams,
   computeSecretMatchPreferences,
 } from "@/lib/domain/privacy";
+import { notifyUser } from "@/lib/telegram-notify";
 
 export async function GET(
   _request: Request,
@@ -221,6 +222,14 @@ export async function POST(
   await prisma.chat.update({
     where: { id: chat.id },
     data: { updatedAt: new Date() },
+  });
+
+  // Содержание чата в Telegram не уносим — только факт нового сообщения.
+  await notifyUser({
+    userId: chat.authorId === user.id ? chat.applicantId : chat.authorId,
+    kind: "chat_message",
+    path: `/chats/${chat.id}`,
+    vars: { senderName: user.profile?.displayName },
   });
 
   return NextResponse.json({ message }, { status: 201 });

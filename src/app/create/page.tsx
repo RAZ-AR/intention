@@ -10,9 +10,14 @@ import {
   INTENTIONS,
   PLACE_OPTIONS,
   PRESET_STOPS,
+  getGenderMeta,
+  getIntentionMeta,
+  getPlaceMeta,
+  getStopMeta,
 } from "@/lib/taxonomy";
 import { MAX_LISTING_BODY_LENGTH } from "@/lib/domain/listing-lifecycle";
 import { getIntentionTheme } from "@/lib/intention-theme";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
 
 function toLocalDateTimeValue(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -23,6 +28,7 @@ function toLocalDateTimeValue(date: Date): string {
 
 export default function CreateListingPage() {
   const router = useRouter();
+  const { locale, t } = useLocale();
   const [isVerified, setIsVerified] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -34,8 +40,8 @@ export default function CreateListingPage() {
     placeOption: "NEUTRAL",
     targetGenders: ["WOMAN", "MAN", "NON_BINARY"] as string[],
     stops: ["no_photos"] as string[],
-    city: "Москва",
-    district: "Центр",
+    city: "Ереван",
+    district: "Кентрон",
     startsAt: toLocalDateTimeValue(defaultStart),
     selectionLeadMinutes: 60 as 30 | 60,
     body: "",
@@ -97,7 +103,7 @@ export default function CreateListingPage() {
     const json = await res.json();
     setSubmitting(false);
     if (!res.ok) {
-      setError(json.error || "Ошибка публикации");
+      setError(json.error || t("create.error"));
       return;
     }
     router.push("/");
@@ -109,15 +115,17 @@ export default function CreateListingPage() {
     return (
       <div className="rounded-[26px] border border-black/[0.06] bg-white p-6 text-center">
         <ShieldAlert className="mx-auto h-9 w-9 text-[#111113]" />
-        <h1 className="display-title mt-3 text-[24px] font-extrabold">Нужна верификация</h1>
-        <p className="mt-1 text-xs text-[#6b665e]">
-          Чтобы публиковать карточки и откликаться на встречи, пройдите одноразовую проверку селфи-жестом.
+        <h1 className="display-title mt-3 text-[24px] font-extrabold">
+          {t("create.needVerification.title")}
+        </h1>
+        <p className="mt-1 text-xs text-[#665c68]">
+          {t("create.needVerification.text")}
         </p>
         <Link
           href="/profile/verify"
           className="mt-4 inline-block rounded-full bg-[#111113] px-5 py-2.5 text-xs font-bold text-white"
         >
-          Пройти верификацию
+          {t("create.needVerification.action")}
         </Link>
       </div>
     );
@@ -127,47 +135,54 @@ export default function CreateListingPage() {
     <form onSubmit={handleSubmit} className="space-y-5">
       <div>
         <h1 className="display-title text-[30px] font-extrabold text-[#111113]">
-          Новая встреча
+          {t("create.title")}
         </h1>
-        <p className="mt-1 text-xs text-[#6b665e]">
-          Основное понятно по иконкам, описание — до {MAX_LISTING_BODY_LENGTH} символов.
+        <p className="mt-1 text-xs text-[#665c68]">
+          {t("create.subtitle", { max: MAX_LISTING_BODY_LENGTH })}
         </p>
       </div>
 
       {/* Format */}
       <div>
-        <label className="text-xs font-semibold text-[#111113]">Формат</label>
+        <label className="text-xs font-semibold text-[#111113]">
+          {t("create.format")}
+        </label>
         <div className="mt-2 grid grid-cols-3 gap-1.5">
-          {INTENTIONS.map((item) => (
-            <button
-              key={item.value}
-              type="button"
-              onClick={() => setForm((p) => ({ ...p, intention: item.value }))}
-              style={
-                form.intention === item.value
-                  ? {
-                      backgroundColor: getIntentionTheme(item.value).bg,
-                      color: getIntentionTheme(item.value).ink,
-                    }
-                  : undefined
-              }
-              className={`rounded-full px-2.5 py-2.5 text-xs transition active:scale-95 ${
-                form.intention === item.value
-                  ? "font-extrabold shadow-sm"
-                  : "border border-black/[0.06] bg-white font-medium text-[#52525B]"
-              }`}
-            >
-              {item.icon} {item.shortLabel}
-            </button>
-          ))}
+          {INTENTIONS.map((item) => {
+            const meta = getIntentionMeta(item.value, locale);
+            return (
+              <button
+                key={item.value}
+                type="button"
+                onClick={() => setForm((p) => ({ ...p, intention: item.value }))}
+                style={
+                  form.intention === item.value
+                    ? {
+                        background: `${getIntentionTheme(item.value).orb}, ${getIntentionTheme(item.value).background}`,
+                        color: getIntentionTheme(item.value).ink,
+                      }
+                    : undefined
+                }
+                className={`rounded-full px-2.5 py-2.5 text-xs transition active:scale-95 ${
+                  form.intention === item.value
+                    ? "font-extrabold shadow-sm"
+                    : "border border-black/[0.06] bg-white font-medium text-[#52525B]"
+                }`}
+              >
+                {item.icon} {meta.shortLabel}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* Soft weto-style story textarea */}
       <div>
         <div className="flex items-center justify-between">
-          <label className="text-xs font-semibold text-[#111113]">Описание встречи</label>
-          <span className="text-[11px] text-[#6b665e]">
+          <label className="text-xs font-semibold text-[#111113]">
+            {t("create.description")}
+          </label>
+          <span className="text-[11px] text-[#665c68]">
             {form.body.length} / {MAX_LISTING_BODY_LENGTH}
           </span>
         </div>
@@ -176,8 +191,8 @@ export default function CreateListingPage() {
           maxLength={MAX_LISTING_BODY_LENGTH}
           value={form.body}
           onChange={(e) => setForm((p) => ({ ...p, body: e.target.value }))}
-          placeholder="Коротко расскажите о планах, атмосфере и ожиданиях..."
-          className="mt-1.5 w-full rounded-[22px] border border-black/[0.06] bg-white p-4 text-sm text-[#111113] placeholder:text-[#8a857c] focus:bg-[#e9e1d4] focus:outline-none"
+          placeholder={t("create.descriptionPlaceholder")}
+          className="mt-1.5 w-full rounded-[22px] border border-black/[0.06] bg-white p-4 text-sm text-[#111113] placeholder:text-[#857a86] focus:bg-[#e9dde2] focus:outline-none"
           required
         />
       </div>
@@ -186,16 +201,16 @@ export default function CreateListingPage() {
       <div className="rounded-[22px] border border-black/[0.06] bg-white p-4 space-y-3">
         <div className="flex items-center justify-between">
           <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#111113]">
-            <Clock className="h-3.5 w-3.5" /> Время начала
+            <Clock className="h-3.5 w-3.5" /> {t("create.startTime")}
           </label>
           <div className="flex gap-1">
             {[
-              { label: "+1.5ч", h: 1.5 },
-              { label: "+2ч", h: 2 },
-              { label: "+4ч", h: 4 },
+              { label: t("create.quick1"), h: 1.5 },
+              { label: t("create.quick2"), h: 2 },
+              { label: t("create.quick4"), h: 4 },
             ].map((q) => (
               <button
-                key={q.label}
+                key={q.h}
                 type="button"
                 onClick={() => applyQuickTime(q.h)}
                 className="rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#111113] shadow-[0_1px_2px_rgba(0,0,0,0.05)]"
@@ -226,7 +241,9 @@ export default function CreateListingPage() {
                   : "text-[#71717A]"
               }`}
             >
-              Выбор за {mins === 60 ? "1 час" : "30 мин"}
+              {t("create.selectionIn", {
+                duration: mins === 60 ? t("create.hour1") : t("create.min30"),
+              })}
             </button>
           ))}
         </div>
@@ -235,27 +252,34 @@ export default function CreateListingPage() {
       {/* Place & Target Genders */}
       <div className="space-y-3">
         <div>
-          <label className="text-xs font-semibold text-[#111113]">Место</label>
+          <label className="text-xs font-semibold text-[#111113]">
+            {t("create.place")}
+          </label>
           <div className="mt-1.5 grid grid-cols-2 gap-1.5">
-            {PLACE_OPTIONS.map((p) => (
-              <button
-                key={p.value}
-                type="button"
-                onClick={() => setForm((prev) => ({ ...prev, placeOption: p.value }))}
-                className={`rounded-full px-3 py-2 text-left text-xs font-medium ${
-                  form.placeOption === p.value
-                    ? "bg-[#111113] text-white"
-                    : "border border-black/[0.06] bg-white text-[#52525B]"
-                }`}
-              >
-                {p.icon} {p.shortLabel}
-              </button>
-            ))}
+            {PLACE_OPTIONS.map((p) => {
+              const meta = getPlaceMeta(p.value, locale);
+              return (
+                <button
+                  key={p.value}
+                  type="button"
+                  onClick={() => setForm((prev) => ({ ...prev, placeOption: p.value }))}
+                  className={`rounded-full px-3 py-2 text-left text-xs font-medium ${
+                    form.placeOption === p.value
+                      ? "bg-[#111113] text-white"
+                      : "border border-black/[0.06] bg-white text-[#52525B]"
+                  }`}
+                >
+                  {p.icon} {meta.shortLabel}
+                </button>
+              );
+            })}
           </div>
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-[#111113]">Кого жду</label>
+          <label className="text-xs font-semibold text-[#111113]">
+            {t("create.waitingFor")}
+          </label>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {GENDERS.map((g) => {
               const active = form.targetGenders.includes(g.value);
@@ -268,7 +292,7 @@ export default function CreateListingPage() {
                     active ? "bg-[#111113] text-white" : "border border-black/[0.06] bg-white text-[#52525B]"
                   }`}
                 >
-                  {g.icon} {g.label}
+                  {g.icon} {getGenderMeta(g.value, locale).label}
                 </button>
               );
             })}
@@ -286,7 +310,7 @@ export default function CreateListingPage() {
           >
             {CITIES.map((c) => (
               <option key={c.name} value={c.name}>
-                {c.name}
+                {locale === "en" ? c.nameEn : c.name}
               </option>
             ))}
           </select>
@@ -295,16 +319,18 @@ export default function CreateListingPage() {
             onChange={(e) => setForm((p) => ({ ...p, district: e.target.value }))}
             className="rounded-2xl border border-black/[0.06] bg-white px-3.5 py-2.5 text-xs font-medium text-[#111113]"
           >
-            {cityMeta.districts.map((d) => (
+            {cityMeta.districts.map((d, i) => (
               <option key={d} value={d}>
-                {d}
+                {locale === "en" ? cityMeta.districtsEn[i] ?? d : d}
               </option>
             ))}
           </select>
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-[#111113]">Стопы</label>
+          <label className="text-xs font-semibold text-[#111113]">
+            {t("create.stops")}
+          </label>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {PRESET_STOPS.map((s) => {
               const active = form.stops.includes(s.id);
@@ -317,7 +343,7 @@ export default function CreateListingPage() {
                     active ? "bg-[#111113] text-white" : "border border-black/[0.06] bg-white text-[#52525B]"
                   }`}
                 >
-                  {s.icon} {s.label}
+                  {s.icon} {getStopMeta(s.id, locale).label}
                 </button>
               );
             })}
@@ -332,7 +358,7 @@ export default function CreateListingPage() {
         disabled={submitting}
         className="w-full rounded-full bg-[#111113] py-3.5 text-sm font-bold text-white transition active:scale-95 hover:bg-black disabled:opacity-50"
       >
-        {submitting ? "Публикуем..." : "Опубликовать встречу"}
+        {submitting ? t("create.publishing") : t("create.publish")}
       </button>
     </form>
   );

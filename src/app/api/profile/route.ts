@@ -90,6 +90,8 @@ export async function GET() {
       karmaScore: user.karmaScore,
       ratingAvg: user.ratingAvg,
       ratingsCount: user.ratingsCount,
+      notificationsEnabled: user.notificationsEnabled,
+      telegramConnected: Boolean(user.telegramId && /^\d+$/.test(user.telegramId)),
       profile: user.profile,
       photos: publicPhotos,
       hiddenPhotos,

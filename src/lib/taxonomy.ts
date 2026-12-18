@@ -8,6 +8,7 @@ import type {
   PhotoPrivacy,
   PlaceOption,
 } from "@prisma/client";
+import { DEFAULT_LOCALE, translate, type Locale, type MessageKey } from "@/lib/i18n";
 
 export interface TaxonomyItem<T extends string> {
   value: T;
@@ -16,6 +17,22 @@ export interface TaxonomyItem<T extends string> {
   icon: string;
   description?: string;
   adultOnly?: boolean;
+}
+
+/**
+ * Текст элемента справочника на нужном языке.
+ * Сами массивы хранят русские подписи как запасной вариант.
+ */
+function metaText(
+  kind: "gender" | "intention" | "place" | "body" | "intimate" | "photo" | "pref" | "stop",
+  value: string,
+  field: "label" | "short" | "description",
+  locale: Locale,
+  fallback: string
+): string {
+  const key = `${kind}.${value}.${field}` as MessageKey;
+  const translated = translate(locale, key);
+  return translated === key ? fallback : translated;
 }
 
 export const GENDERS: TaxonomyItem<Gender>[] = [
@@ -179,28 +196,64 @@ export const PRESET_STOPS: { id: string; label: string; icon: string }[] = [
   { id: "no_personal_data", label: "Без обмена контактами", icon: "🛡" },
 ];
 
-export const CITIES: { name: string; districts: string[]; center: [number, number] }[] = [
+export const CITIES: {
+  name: string;
+  nameEn: string;
+  districts: string[];
+  districtsEn: string[];
+  center: [number, number];
+}[] = [
+  {
+    name: "Ереван",
+    nameEn: "Yerevan",
+    districts: ["Кентрон", "Арабкир", "Давташен", "Аван", "Канакер-Зейтун", "Шенгавит"],
+    districtsEn: ["Kentron", "Arabkir", "Davtashen", "Avan", "Kanaker-Zeytun", "Shengavit"],
+    center: [40.1792, 44.4991],
+  },
   {
     name: "Москва",
+    nameEn: "Moscow",
     districts: ["Центр", "Патриаршие", "Китай-город", "Хамовники", "Арбат", "Сити", "Замоскворечье", "Север", "Юг"],
+    districtsEn: ["Center", "Patriarch Ponds", "Kitay-Gorod", "Khamovniki", "Arbat", "City", "Zamoskvorechye", "North", "South"],
     center: [55.7558, 37.6173],
   },
   {
     name: "Санкт-Петербург",
+    nameEn: "Saint Petersburg",
     districts: ["Центр", "Петроградка", "Васильевский", "Адмиралтейский", "Московский"],
+    districtsEn: ["Center", "Petrogradka", "Vasilyevsky", "Admiralteysky", "Moskovsky"],
     center: [59.9343, 30.3351],
   },
   {
-    name: "Ереван",
-    districts: ["Кентрон", "Арабкир", "Давташен", "Аван"],
-    center: [40.1792, 44.4991],
-  },
-  {
     name: "Тбилиси",
+    nameEn: "Tbilisi",
     districts: ["Ваке", "Вера", "Сололаки", "Сабуртало", "Мтацминда"],
+    districtsEn: ["Vake", "Vera", "Sololaki", "Saburtalo", "Mtatsminda"],
     center: [41.7151, 44.8271],
   },
 ];
+
+export const DEFAULT_CITY = CITIES[0];
+
+export function getCityMeta(name: string) {
+  return CITIES.find((c) => c.name === name) ?? DEFAULT_CITY;
+}
+
+export function getCityLabel(name: string, locale: Locale = DEFAULT_LOCALE): string {
+  const city = getCityMeta(name);
+  return locale === "en" ? city.nameEn : city.name;
+}
+
+export function getDistrictLabel(
+  cityName: string,
+  district: string,
+  locale: Locale = DEFAULT_LOCALE
+): string {
+  const city = getCityMeta(cityName);
+  if (locale !== "en") return district;
+  const index = city.districts.indexOf(district);
+  return index >= 0 ? city.districtsEn[index] ?? district : district;
+}
 
 export const VERIFICATION_GESTURES = [
   "Покажи 2 пальца (знак V) у правого уха",
@@ -210,30 +263,98 @@ export const VERIFICATION_GESTURES = [
   "Сложи пальцы в знак ОК у правого плеча",
 ];
 
-export function getIntentionMeta(value: IntentionType) {
-  return INTENTIONS.find((i) => i.value === value) ?? INTENTIONS[0];
+export function getIntentionMeta(value: IntentionType, locale: Locale = DEFAULT_LOCALE) {
+  const item = INTENTIONS.find((i) => i.value === value) ?? INTENTIONS[0];
+  return {
+    ...item,
+    label: metaText("intention", item.value, "label", locale, item.label),
+    shortLabel: metaText("intention", item.value, "short", locale, item.shortLabel),
+    description: item.description
+      ? metaText("intention", item.value, "description", locale, item.description)
+      : undefined,
+  };
 }
 
-export function getPlaceMeta(value: PlaceOption) {
-  return PLACE_OPTIONS.find((p) => p.value === value) ?? PLACE_OPTIONS[2];
+export function getPlaceMeta(value: PlaceOption, locale: Locale = DEFAULT_LOCALE) {
+  const item = PLACE_OPTIONS.find((p) => p.value === value) ?? PLACE_OPTIONS[2];
+  return {
+    ...item,
+    label: metaText("place", item.value, "label", locale, item.label),
+    shortLabel: metaText("place", item.value, "short", locale, item.shortLabel),
+  };
 }
 
-export function getGenderMeta(value: Gender) {
-  return GENDERS.find((g) => g.value === value) ?? GENDERS[5];
+export function getGenderMeta(value: Gender, locale: Locale = DEFAULT_LOCALE) {
+  const item = GENDERS.find((g) => g.value === value) ?? GENDERS[5];
+  return {
+    ...item,
+    label: metaText("gender", item.value, "label", locale, item.label),
+    shortLabel: metaText("gender", item.value, "short", locale, item.shortLabel),
+  };
 }
 
-export function getBodyTypeMeta(value: BodyType | null | undefined) {
+export function getBodyTypeMeta(
+  value: BodyType | null | undefined,
+  locale: Locale = DEFAULT_LOCALE
+) {
   if (!value) return null;
-  return BODY_TYPES.find((b) => b.value === value) ?? null;
+  const item = BODY_TYPES.find((b) => b.value === value);
+  if (!item) return null;
+  return {
+    ...item,
+    label: metaText("body", item.value, "label", locale, item.label),
+    shortLabel: metaText("body", item.value, "short", locale, item.shortLabel),
+  };
 }
 
-export function getPreferenceMeta(id: string) {
-  return EXTENDED_PREFERENCES.find((p) => p.id === id) ?? { id, label: id, icon: "✦", group: "vibe" as const };
+export function getPreferenceMeta(id: string, locale: Locale = DEFAULT_LOCALE) {
+  const item = EXTENDED_PREFERENCES.find((p) => p.id === id);
+  if (!item) return { id, label: id, icon: "✦", group: "vibe" as const };
+  return {
+    ...item,
+    label: metaText("pref", id, "label", locale, item.label),
+  };
 }
 
-export function getStopMeta(stop: string) {
+export function getStopMeta(stop: string, locale: Locale = DEFAULT_LOCALE) {
   const preset = PRESET_STOPS.find((s) => s.id === stop || s.label === stop);
-  return preset ?? { id: stop, label: stop, icon: "⛔" };
+  if (!preset) return { id: stop, label: stop, icon: "⛔" };
+  return {
+    ...preset,
+    label: metaText("stop", preset.id, "label", locale, preset.label),
+  };
+}
+
+export function getIntimatePrivacyMeta(value: IntimatePrivacy, locale: Locale = DEFAULT_LOCALE) {
+  const item = INTIMATE_PRIVACY_OPTIONS.find((o) => o.value === value) ?? INTIMATE_PRIVACY_OPTIONS[2];
+  return {
+    ...item,
+    label: metaText("intimate", item.value, "label", locale, item.label),
+    shortLabel: metaText("intimate", item.value, "short", locale, item.shortLabel),
+    description: item.description
+      ? metaText("intimate", item.value, "description", locale, item.description)
+      : undefined,
+  };
+}
+
+export function getPhotoPrivacyMeta(value: PhotoPrivacy, locale: Locale = DEFAULT_LOCALE) {
+  const item = PHOTO_PRIVACY_OPTIONS.find((o) => o.value === value) ?? PHOTO_PRIVACY_OPTIONS[0];
+  return {
+    ...item,
+    label: metaText("photo", item.value, "label", locale, item.label),
+    shortLabel: metaText("photo", item.value, "short", locale, item.shortLabel),
+    description: item.description
+      ? metaText("photo", item.value, "description", locale, item.description)
+      : undefined,
+  };
+}
+
+export function getVerificationGestures(locale: Locale = DEFAULT_LOCALE): string[] {
+  return VERIFICATION_GESTURES.map((gesture, index) => {
+    const key = `gesture.${index}` as MessageKey;
+    const translated = translate(locale, key);
+    return translated === key ? gesture : translated;
+  });
 }
 
 const LISTING_STATUS_LABELS: Record<ListingStatus, string> = {
@@ -254,10 +375,18 @@ const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   WITHDRAWN: "Отозван",
 };
 
-export function getListingStatusLabel(status: string): string {
-  return LISTING_STATUS_LABELS[status as ListingStatus] ?? status;
+export function getListingStatusLabel(status: string, locale: Locale = DEFAULT_LOCALE): string {
+  const key = `listingStatus.${status}` as MessageKey;
+  const translated = translate(locale, key);
+  return translated === key ? status : translated;
 }
 
-export function getApplicationStatusLabel(status: string): string {
-  return APPLICATION_STATUS_LABELS[status as ApplicationStatus] ?? status;
+export function getApplicationStatusLabel(status: string, locale: Locale = DEFAULT_LOCALE): string {
+  const key = `applicationStatus.${status}` as MessageKey;
+  const translated = translate(locale, key);
+  return translated === key ? status : translated;
 }
+
+/** Русские статусы оставлены как источник истины для старых вызовов. */
+export const LISTING_STATUS_RU: Record<ListingStatus, string> = LISTING_STATUS_LABELS;
+export const APPLICATION_STATUS_RU: Record<ApplicationStatus, string> = APPLICATION_STATUS_LABELS;

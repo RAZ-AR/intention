@@ -98,6 +98,8 @@ enum ChatMessageKind {
 model User {
   id           String    @id @default(cuid())
   telegramId   String?   @unique
+  telegramUsername String?
+  notificationsEnabled Boolean @default(true)
   email        String?   @unique
   isVerified   Boolean   @default(false)
   verifiedAt   DateTime?
@@ -139,8 +141,9 @@ model UserProfile {
   hasPlace            PlaceOption     @default(NEUTRAL)
   stops               String[]        @default([])
   bio                 String          @default("")
-  city                String          @default("Москва")
-  district            String          @default("Центр")
+  locale              String          @default("ru")
+  city                String          @default("Ереван")
+  district            String          @default("Кентрон")
   approxLat           Float?
   approxLng           Float?
   heightCm            Int?
@@ -201,6 +204,7 @@ model Listing {
   startsAt              DateTime
   selectionLeadMinutes  Int           @default(60)
   selectionDeadlineAt   DateTime
+  deadlineReminderSentAt DateTime?
   status                ListingStatus @default(ACTIVE)
   selectedApplicationId String?       @unique
   createdAt             DateTime      @default(now())

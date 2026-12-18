@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { VERIFICATION_GESTURES } from "@/lib/taxonomy";
 import { purgeMediaKey, saveTempVerificationSelfie } from "@/lib/media";
 import { clampKarma, KARMA_DELTAS } from "@/lib/domain/karma";
+import { notifyUser } from "@/lib/telegram-notify";
 
 export async function GET() {
   const user = await getSessionUser();
@@ -113,6 +114,10 @@ export async function PUT(request: Request) {
   } finally {
     // Zero-retention guarantee: raw verification selfie is always deleted
     await purgeMediaKey(tempKey);
+  }
+
+  if (!user.isVerified) {
+    await notifyUser({ userId: user.id, kind: "verified", path: "/profile" });
   }
 
   return NextResponse.json({

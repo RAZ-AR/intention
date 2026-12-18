@@ -21,8 +21,9 @@ import {
   getStopMeta,
 } from "@/lib/taxonomy";
 import { MAX_AUTHOR_QUESTIONS } from "@/lib/domain/listing-lifecycle";
-import { getIntentionTheme } from "@/lib/intention-theme";
+import { getAura } from "@/lib/intention-theme";
 import { CountdownBadge } from "@/components/CountdownBadge";
+import { useLocale } from "@/lib/i18n/LocaleProvider";
 import type { BodyType, Gender, IntentionType, PlaceOption } from "@prisma/client";
 
 interface PreMsg {
@@ -93,6 +94,7 @@ interface OutgoingApplication {
 }
 
 export default function RequestsPage() {
+  const { locale, t } = useLocale();
   const [tab, setTab] = useState<"incoming" | "outgoing">("incoming");
   const [myListings, setMyListings] = useState<MyListing[]>([]);
   const [myApplications, setMyApplications] = useState<OutgoingApplication[]>([]);
@@ -125,7 +127,7 @@ export default function RequestsPage() {
     });
     const json = await res.json();
     if (!res.ok) {
-      setErrorByApp((e) => ({ ...e, [appId]: json.error || "Ошибка отправки" }));
+      setErrorByApp((e) => ({ ...e, [appId]: json.error || t("requests.errorSend") }));
       return;
     }
     setDrafts((d) => ({ ...d, [appId]: "" }));
@@ -133,14 +135,12 @@ export default function RequestsPage() {
   }
 
   async function selectApplicant(appId: string) {
-    const confirmed = window.confirm(
-      "Выбрать этого участника? Остальные отклики будут отклонены, отменить выбор нельзя."
-    );
+    const confirmed = window.confirm(t("requests.confirmSelect"));
     if (!confirmed) return;
     const res = await fetch(`/api/applications/${appId}/select`, { method: "POST" });
     const json = await res.json();
     if (!res.ok) {
-      setErrorByApp((e) => ({ ...e, [appId]: json.error || "Не удалось выбрать" }));
+      setErrorByApp((e) => ({ ...e, [appId]: json.error || t("requests.errorSelect") }));
       return;
     }
     load();
@@ -149,8 +149,8 @@ export default function RequestsPage() {
   async function declineOrWithdraw(appId: string, mode: "decline" | "withdraw") {
     const confirmed = window.confirm(
       mode === "decline"
-        ? "Отклонить этот отклик? Человек получит уведомление, вернуть отклик нельзя."
-        : "Отозвать свой отклик? Вернуть его нельзя."
+        ? t("requests.confirmDecline")
+        : t("requests.confirmWithdraw")
     );
     if (!confirmed) return;
     await fetch(`/api/applications/${appId}/select`, { method: "DELETE" });
@@ -167,7 +167,7 @@ export default function RequestsPage() {
             tab === "incoming" ? "bg-[#111113] text-white" : "text-[#71717A]"
           }`}
         >
-          Мои карточки ({myListings.length})
+          {t("requests.tab.listings", { count: myListings.length })}
         </button>
         <button
           type="button"
@@ -176,7 +176,7 @@ export default function RequestsPage() {
             tab === "outgoing" ? "bg-[#111113] text-white" : "text-[#71717A]"
           }`}
         >
-          Мои отклики ({myApplications.length})
+          {t("requests.tab.outgoing", { count: myApplications.length })}
         </button>
       </div>
 
@@ -188,17 +188,17 @@ export default function RequestsPage() {
         </div>
       ) : tab === "incoming" ? (
         myListings.length === 0 ? (
-          <div className="rounded-[26px] border border-dashed border-black/15 bg-white/50 p-6 text-center text-xs text-[#6b665e]">
-            У вас пока нет активных карточек.{" "}
+          <div className="rounded-[26px] border border-dashed border-black/15 bg-white/50 p-6 text-center text-xs text-[#665c68]">
+            {t("requests.empty.listings")}{" "}
             <Link href="/create" className="font-semibold text-[#111113] underline">
-              Создать встречу
+              {t("requests.empty.create")}
             </Link>
           </div>
         ) : (
           <div className="space-y-4">
             {myListings.map((listing) => {
-              const intention = getIntentionMeta(listing.intention);
-              const theme = getIntentionTheme(listing.intention);
+              const intention = getIntentionMeta(listing.intention, locale);
+              const theme = getAura(listing.id, listing.intention);
               return (
                 <section
                   key={listing.id}
@@ -208,7 +208,7 @@ export default function RequestsPage() {
                     <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#111113]">
                       <span
                         className="flex h-8 w-8 items-center justify-center rounded-full text-base"
-                        style={{ backgroundColor: theme.bg, color: theme.ink }}
+                        style={{ background: `${theme.orb}, ${theme.background}`, color: theme.ink }}
                       >
                         {intention.icon}
                       </span>
@@ -221,11 +221,11 @@ export default function RequestsPage() {
                         href={`/chats/${listing.chat.id}`}
                         className="inline-flex items-center gap-1 rounded-full bg-[#111113] px-3 py-1 text-xs font-semibold text-white"
                       >
-                        Чат <ArrowUpRight className="h-3.5 w-3.5" />
+                        {t("requests.chat")} <ArrowUpRight className="h-3.5 w-3.5" />
                       </Link>
                     ) : (
                       <span className="text-xs text-[#86868B]">
-                        {getListingStatusLabel(listing.status)}
+                        {getListingStatusLabel(listing.status, locale)}
                       </span>
                     )}
                   </div>
@@ -234,7 +234,7 @@ export default function RequestsPage() {
 
                   {listing.applications.length === 0 ? (
                     <div className="rounded-2xl border border-dashed border-[#D7D7DC] p-3 text-center text-xs text-[#86868B]">
-                      Пока нет откликов
+                      {t("requests.noApplications")}
                     </div>
                   ) : (
                     <div className="space-y-2.5">
@@ -244,14 +244,14 @@ export default function RequestsPage() {
                         return (
                           <div
                             key={app.id}
-                            className="rounded-[20px] bg-[#f7f3ec] p-3.5 space-y-2.5"
+                            className="rounded-[20px] bg-[#f9f3f5] p-3.5 space-y-2.5"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2.5">
                                 {app.applicant.photos[0] ? (
                                   <img
                                     src={app.applicant.photos[0].url}
-                                    alt={prof?.displayName || "Кандидат"}
+                                    alt={prof?.displayName || t("requests.candidate")}
                                     className="h-10 w-10 rounded-full object-cover"
                                   />
                                 ) : (
@@ -262,12 +262,12 @@ export default function RequestsPage() {
                                 <div>
                                   <div className="flex items-center gap-1 text-sm font-semibold text-[#111113]">
                                     <span>
-                                      {prof?.displayName || "Участник"}
+                                      {prof?.displayName || t("requests.member")}
                                       {prof?.age ? `, ${prof.age}` : ""}
                                     </span>
                                     {prof && (
                                       <span className="text-xs text-[#86868B]">
-                                        {getGenderMeta(prof.gender).icon}
+                                        {getGenderMeta(prof.gender, locale).icon}
                                       </span>
                                     )}
                                     {app.applicant.isVerified && (
@@ -276,52 +276,53 @@ export default function RequestsPage() {
                                   </div>
                                   <div className="text-[11px] text-[#86868B]">
                                     ★ {app.applicant.ratingAvg.toFixed(1)} · ⚡{app.applicant.karmaScore}
-                                    {prof ? ` · ${getPlaceMeta(prof.hasPlace).shortLabel}` : ""}
+                                    {prof ? ` · ${getPlaceMeta(prof.hasPlace, locale).shortLabel}` : ""}
                                   </div>
                                 </div>
                               </div>
 
-                              <span className="rounded-full bg-[#f2ede4] px-2.5 py-0.5 text-[10px] font-semibold text-[#52525B]">
+                              <span className="rounded-full bg-[#f3eaed] px-2.5 py-0.5 text-[10px] font-semibold text-[#52525B]">
                                 {app.status === "SELECTED"
-                                  ? "Выбран"
-                                  : getApplicationStatusLabel(app.status)}
+                                  ? t("requests.selected")
+                                  : getApplicationStatusLabel(app.status, locale)}
                               </span>
                             </div>
 
                             {prof && (
                               <div className="flex flex-wrap gap-1 text-[10px]">
                                 {prof.heightCm && (
-                                  <span className="rounded-full bg-[#f2ede4] px-2 py-0.5 text-[#52525B]">
-                                    {prof.heightCm} см
+                                  <span className="rounded-full bg-[#f3eaed] px-2 py-0.5 text-[#52525B]">
+                                    {t("units.cm", { value: prof.heightCm })}
                                   </span>
                                 )}
                                 {prof.weightKg && (
-                                  <span className="rounded-full bg-[#f2ede4] px-2 py-0.5 text-[#52525B]">
-                                    {prof.weightKg} кг
+                                  <span className="rounded-full bg-[#f3eaed] px-2 py-0.5 text-[#52525B]">
+                                    {t("units.kg", { value: prof.weightKg })}
                                   </span>
                                 )}
                                 {prof.bodyType && (
-                                  <span className="rounded-full bg-[#f2ede4] px-2 py-0.5 text-[#52525B]">
-                                    {getBodyTypeMeta(prof.bodyType)?.shortLabel}
+                                  <span className="rounded-full bg-[#f3eaed] px-2 py-0.5 text-[#52525B]">
+                                    {getBodyTypeMeta(prof.bodyType, locale)?.shortLabel}
                                   </span>
                                 )}
                                 {prof.chestSize && (
-                                  <span className="rounded-full bg-[#f2ede4] px-2 py-0.5 font-medium text-[#111113]">
-                                    Грудь {prof.chestSize}
+                                  <span className="rounded-full bg-[#f3eaed] px-2 py-0.5 font-medium text-[#111113]">
+                                    {t("units.chest", { size: prof.chestSize })}
                                   </span>
                                 )}
                                 {prof.penisSizeCm && (
-                                  <span className="rounded-full bg-[#f2ede4] px-2 py-0.5 font-medium text-[#111113]">
-                                    {prof.penisSizeCm} см
+                                  <span className="rounded-full bg-[#f3eaed] px-2 py-0.5 font-medium text-[#111113]">
+                                    {t("units.cm", { value: prof.penisSizeCm })}
                                   </span>
                                 )}
                                 {(app.sharedPreferences?.length ?? 0) > 0 && (
                                   <span className="rounded-full bg-[#111113] px-2.5 py-0.5 font-medium text-white">
-                                    ✨ Совпало:{" "}
-                                    {app.sharedPreferences!
-                                      .slice(0, 3)
-                                      .map((p) => getPreferenceMeta(p).label)
-                                      .join(", ")}
+                                    {t("requests.matched", {
+                                      list: app.sharedPreferences!
+                                        .slice(0, 3)
+                                        .map((p) => getPreferenceMeta(p, locale).label)
+                                        .join(", "),
+                                    })}
                                   </span>
                                 )}
                               </div>
@@ -330,7 +331,7 @@ export default function RequestsPage() {
                             {prof?.stops && prof.stops.length > 0 && (
                               <div className="flex flex-wrap gap-1">
                                 {prof.stops.map((s) => {
-                                  const m = getStopMeta(s);
+                                  const m = getStopMeta(s, locale);
                                   return (
                                     <span
                                       key={s}
@@ -356,8 +357,8 @@ export default function RequestsPage() {
                                   >
                                     <span className="text-[10px] text-[#86868B]">
                                       {m.role === "AUTHOR_QUESTION"
-                                        ? `Вопрос ${m.questionIndex}/3: `
-                                        : "Ответ: "}
+                                        ? t("requests.question", { index: m.questionIndex })
+                                        : t("requests.answer")}
                                     </span>
                                     {m.body}
                                   </div>
@@ -374,13 +375,13 @@ export default function RequestsPage() {
                                       onChange={(e) =>
                                         setDrafts((d) => ({ ...d, [app.id]: e.target.value }))
                                       }
-                                      placeholder={`Задать вопрос (${remainingQ}/3 осталось)...`}
-                                      className="flex-1 rounded-full bg-[#f2ede4] px-3.5 py-2 text-xs text-[#111113] focus:outline-none"
+                                      placeholder={t("requests.askPlaceholder", { left: remainingQ })}
+                                      className="flex-1 rounded-full bg-[#f3eaed] px-3.5 py-2 text-xs text-[#111113] focus:outline-none"
                                     />
                                     <button
                                       type="button"
                                       onClick={() => sendQuestionOrAnswer(app.id)}
-                                      aria-label="Отправить вопрос"
+                                      aria-label={t("requests.sendQuestion")}
                                       className="flex h-8 w-8 items-center justify-center rounded-full bg-[#111113] text-white"
                                     >
                                       <Send className="h-3.5 w-3.5" />
@@ -388,7 +389,7 @@ export default function RequestsPage() {
                                   </div>
                                 ) : (
                                   <div className="text-[11px] text-[#86868B]">
-                                    Лимит 3 вопросов исчерпан — примите решение до дедлайна.
+                                    {t("requests.limitReached")}
                                   </div>
                                 )}
 
@@ -402,13 +403,13 @@ export default function RequestsPage() {
                                     onClick={() => selectApplicant(app.id)}
                                     className="flex flex-1 items-center justify-center gap-1 rounded-full bg-[#111113] py-2 text-xs font-semibold text-white hover:bg-black"
                                   >
-                                    <Check className="h-3.5 w-3.5" /> Выбрать на встречу
+                                    <Check className="h-3.5 w-3.5" /> {t("requests.select")}
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => declineOrWithdraw(app.id, "decline")}
-                                    aria-label="Отклонить отклик"
-                                    className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f2ede4] text-[#71717A] hover:text-[#111113]"
+                                    aria-label={t("requests.decline")}
+                                    className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f3eaed] text-[#71717A] hover:text-[#111113]"
                                   >
                                     <X className="h-4 w-4" />
                                   </button>
@@ -426,14 +427,14 @@ export default function RequestsPage() {
           </div>
         )
       ) : myApplications.length === 0 ? (
-        <div className="rounded-[26px] border border-dashed border-black/15 bg-white/50 p-6 text-center text-xs text-[#6b665e]">
-          Вы ещё не отправляли запросы на встречи.
+        <div className="rounded-[26px] border border-dashed border-black/15 bg-white/50 p-6 text-center text-xs text-[#665c68]">
+          {t("requests.empty.outgoing")}
         </div>
       ) : (
         <div className="space-y-3">
           {myApplications.map((app) => {
-            const intention = getIntentionMeta(app.listing.intention);
-            const theme = getIntentionTheme(app.listing.intention);
+            const intention = getIntentionMeta(app.listing.intention, locale);
+            const theme = getAura(app.listing.id, app.listing.intention);
             const answeredIndices = new Set(
               app.messages
                 .filter((m) => m.role === "APPLICANT_ANSWER")
@@ -452,27 +453,27 @@ export default function RequestsPage() {
                   <div className="flex items-center gap-2 text-sm font-extrabold text-[#111113]">
                     <span
                       className="flex h-8 w-8 items-center justify-center rounded-full text-base"
-                      style={{ backgroundColor: theme.bg, color: theme.ink }}
+                      style={{ background: `${theme.orb}, ${theme.background}`, color: theme.ink }}
                     >
                       {intention.icon}
                     </span>
-                    {app.listing.author.profile?.displayName ?? "Автор"}
+                    {app.listing.author.profile?.displayName ?? t("requests.author")}
                   </div>
                   <span
                     className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
                       app.status === "SELECTED"
                         ? "bg-[#111113] text-white"
-                        : "bg-[#f2ede4] text-[#52525B]"
+                        : "bg-[#f3eaed] text-[#52525B]"
                     }`}
                   >
-                    {getApplicationStatusLabel(app.status)}
+                    {getApplicationStatusLabel(app.status, locale)}
                   </span>
                 </div>
 
                 <p className="line-clamp-2 text-xs text-[#52525B]">{app.listing.body}</p>
 
                 {app.messages.length > 0 && (
-                  <div className="space-y-1.5 rounded-2xl bg-[#f7f3ec] p-3 text-xs">
+                  <div className="space-y-1.5 rounded-2xl bg-[#f9f3f5] p-3 text-xs">
                     {app.messages.map((m) => (
                       <div
                         key={m.id}
@@ -484,8 +485,8 @@ export default function RequestsPage() {
                       >
                         <span className="text-[10px] text-[#86868B]">
                           {m.role === "AUTHOR_QUESTION"
-                            ? `Вопрос ${m.questionIndex}/3: `
-                            : "Ваш ответ: "}
+                            ? t("requests.question", { index: m.questionIndex })
+                            : t("requests.yourAnswer")}
                         </span>
                         {m.body}
                       </div>
@@ -498,15 +499,15 @@ export default function RequestsPage() {
                     <input
                       value={drafts[app.id] ?? ""}
                       onChange={(e) => setDrafts((d) => ({ ...d, [app.id]: e.target.value }))}
-                      placeholder="Ответить на вопрос автора..."
-                      className="flex-1 rounded-full bg-[#f2ede4] px-3.5 py-2 text-xs text-[#111113] focus:outline-none"
+                      placeholder={t("requests.answerPlaceholder")}
+                      className="flex-1 rounded-full bg-[#f3eaed] px-3.5 py-2 text-xs text-[#111113] focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => sendQuestionOrAnswer(app.id)}
                       className="rounded-full bg-[#111113] px-4 py-2 text-xs font-semibold text-white"
                     >
-                      Ответить
+                      {t("requests.reply")}
                     </button>
                   </div>
                 )}
@@ -515,14 +516,14 @@ export default function RequestsPage() {
                   <div className="flex items-center justify-between text-[11px] text-[#86868B]">
                     <span className="inline-flex items-center gap-1">
                       <MessageSquare className="h-3 w-3" />
-                      Инициатива вопросов у автора
+                      {t("requests.initiative")}
                     </span>
                     <button
                       type="button"
                       onClick={() => declineOrWithdraw(app.id, "withdraw")}
                       className="hover:text-[#E53935]"
                     >
-                      Отозвать
+                      {t("requests.withdraw")}
                     </button>
                   </div>
                 )}
@@ -536,7 +537,7 @@ export default function RequestsPage() {
                     href={`/chats/${app.listing.chat.id}`}
                     className="flex w-full items-center justify-center gap-1.5 rounded-full bg-[#111113] py-2.5 text-xs font-semibold text-white"
                   >
-                    Открыть эфемерный чат <ArrowUpRight className="h-4 w-4" />
+                    {t("requests.openChat")} <ArrowUpRight className="h-4 w-4" />
                   </Link>
                 )}
               </div>

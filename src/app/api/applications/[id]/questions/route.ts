@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { validatePreSelectionMessage } from "@/lib/domain/listing-lifecycle";
+import { listingVars, notifyUser } from "@/lib/telegram-notify";
 
 export async function POST(
   request: Request,
@@ -72,6 +73,17 @@ export async function POST(
     }
 
     return created;
+  });
+
+  await notifyUser({
+    userId: isAuthor ? application.applicantId : application.listing.authorId,
+    kind: isAuthor ? "question" : "answer",
+    path: "/requests",
+    vars: {
+      ...listingVars(application.listing),
+      senderName: user.profile?.displayName,
+      preview: message.body,
+    },
   });
 
   return NextResponse.json({ message }, { status: 201 });

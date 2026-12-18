@@ -4,6 +4,11 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { isChatExpired } from "@/lib/domain/chat-lifecycle";
 import { hasBlockBetween } from "@/lib/blocking";
+import { notifyUser } from "@/lib/telegram-notify";
+
+function peerId(chat: { authorId: string; applicantId: string }, userId: string): string {
+  return chat.authorId === userId ? chat.applicantId : chat.authorId;
+}
 
 const postSchema = z.discriminatedUnion("action", [
   z.object({
@@ -77,6 +82,13 @@ export async function POST(
       },
     });
 
+    await notifyUser({
+      userId: peerId(chat, user.id),
+      kind: "photo_request",
+      path: `/chats/${chatId}`,
+      vars: { senderName: user.profile?.displayName },
+    });
+
     return NextResponse.json({ message: msg }, { status: 201 });
   }
 
@@ -114,6 +126,13 @@ export async function POST(
         viewOnce: data.viewOnce,
       },
     });
+  });
+
+  await notifyUser({
+    userId: peerId(chat, user.id),
+    kind: "photo_sent",
+    path: `/chats/${chatId}`,
+    vars: { senderName: user.profile?.displayName },
   });
 
   return NextResponse.json({ message: msg }, { status: 201 });
@@ -172,6 +191,12 @@ export async function PATCH(
       where: { id: msg.id },
       data: { requestStatus: "DECLINED" },
     });
+    await notifyUser({
+      userId: msg.senderId,
+      kind: "photo_declined",
+      path: `/chats/${chatId}`,
+      vars: { senderName: user.profile?.displayName },
+    });
     return NextResponse.json({ ok: true });
   }
 
@@ -192,6 +217,12 @@ export async function PATCH(
   if (claimed.count === 0) {
     return NextResponse.json({ error: "Одноразовое фото уже просмотрено" }, { status: 409 });
   }
+
+  await notifyUser({
+    userId: msg.senderId,
+    kind: "photo_viewed",
+    path: `/chats/${chatId}`,
+  });
 
   return NextResponse.json({
     ok: true,

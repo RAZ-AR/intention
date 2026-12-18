@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { canSelectApplicant } from "@/lib/domain/listing-lifecycle";
 import { computeChatExpiresAt } from "@/lib/domain/chat-lifecycle";
+import { listingVars, notifyMany } from "@/lib/telegram-notify";
 
 class SelectionConflictError extends Error {}
 
@@ -38,6 +39,16 @@ export async function POST(
   }
 
   const expiresAt = computeChatExpiresAt(application.listing.startsAt);
+
+  // Остальные отклики после выбора получат весточку — собираем их до сделки.
+  const otherPending = await prisma.application.findMany({
+    where: {
+      listingId: application.listingId,
+      id: { not: application.id },
+      status: "PENDING",
+    },
+    select: { applicantId: true },
+  });
 
   try {
     const chat = await prisma.$transaction(async (tx) => {
@@ -88,6 +99,24 @@ export async function POST(
       });
     });
 
+    await notifyMany([
+      {
+        userId: application.applicantId,
+        kind: "selected",
+        path: `/chats/${chat.id}`,
+        vars: {
+          ...listingVars(application.listing),
+          senderName: user.profile?.displayName,
+        },
+      },
+      ...otherPending.map((other) => ({
+        userId: other.applicantId,
+        kind: "not_selected" as const,
+        path: "/requests",
+        vars: listingVars(application.listing),
+      })),
+    ]);
+
     return NextResponse.json({ ok: true, chatId: chat.id, expiresAt: chat.expiresAt });
   } catch (error) {
     if (error instanceof SelectionConflictError) {
@@ -136,6 +165,27 @@ export async function DELETE(
   });
   if (updated.count === 0) {
     return NextResponse.json({ error: "Отклик уже обработан" }, { status: 409 });
+  }
+
+  const vars = listingVars(application.listing);
+  if (isAuthor) {
+    await notifyMany([
+      {
+        userId: application.applicantId,
+        kind: "declined",
+        path: "/requests",
+        vars: { ...vars, senderName: user.profile?.displayName },
+      },
+    ]);
+  } else {
+    await notifyMany([
+      {
+        userId: application.listing.authorId,
+        kind: "withdrawn",
+        path: "/requests",
+        vars: { ...vars, senderName: user.profile?.displayName },
+      },
+    ]);
   }
 
   return NextResponse.json({ ok: true });
